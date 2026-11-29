@@ -52,7 +52,6 @@
             this.loadInitialBanners();
             this.loadInitialAds();
         }
-        }
 
         cacheDom() {
             this.dom = {

@@ -106,7 +106,7 @@ function Sync-AndroidAssets {
         if (-not (Test-Path $assetsDir)) { New-Item -ItemType Directory -Path $assetsDir -Force | Out-Null }
 
         # Copy web files
-        foreach ($f in @("index.html", "manifest.json", "sw.js")) {
+        foreach ($f in @("index.html", "mobile-admin.html", "manifest.json", "sw.js")) {
             $src = Join-Path $DocRoot $f
             if (Test-Path $src) { Copy-Item $src -Destination $assetsDir -Force -ErrorAction SilentlyContinue }
         }
