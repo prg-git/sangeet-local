@@ -83,6 +83,12 @@ class SangeetApp {
             // Register keyboard shortcuts
             this.setupKeyboardShortcuts();
 
+            // Hook header sync button if present
+            const btnSync = document.getElementById("btnSyncCloud");
+            if (btnSync) {
+                btnSync.addEventListener("click", () => window.ui.triggerCloudSync());
+            }
+
             // Register PWA service worker
             this.registerServiceWorker();
 
@@ -230,6 +236,25 @@ class SangeetApp {
     }
 
     static registerServiceWorker() {
+        const isApk = (typeof navigator !== "undefined" && navigator.userAgent && navigator.userAgent.includes("SangeetLocalApp")) ||
+            window.location.hostname.includes("androidplatform.net") ||
+            window.location.protocol === "file:";
+
+        if (isApk) {
+            // In native Android APK, unregister any service worker so it never serves stale cached assets!
+            if ("serviceWorker" in navigator) {
+                navigator.serviceWorker.getRegistrations().then((registrations) => {
+                    for (let reg of registrations) reg.unregister();
+                });
+            }
+            if ("caches" in window) {
+                caches.keys().then((names) => {
+                    for (let name of names) caches.delete(name);
+                });
+            }
+            return;
+        }
+
         if ("serviceWorker" in navigator) {
             navigator.serviceWorker.register("sw.js").then((reg) => {
                 reg.update();

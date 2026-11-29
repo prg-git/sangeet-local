@@ -143,11 +143,24 @@ public class MainActivity extends AppCompatActivity {
         settings.setUseWideViewPort(false);
         settings.setLoadWithOverviewMode(false);
         settings.setTextZoom(100);
-        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+        // Force WebView to NEVER serve stale cached HTML/JS/CSS on disk
+        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
+
+        // Always purge stale WebView cache and check if app version upgraded
+        int currentVersionCode = BuildConfig.VERSION_CODE;
+        int lastSavedVersion = prefs.getInt("sangeet_app_version_code", -1);
+        if (lastSavedVersion < currentVersionCode) {
+            webView.clearCache(true);
+            try {
+                android.webkit.WebStorage.getInstance().deleteAllData();
+            } catch (Exception ignored) {}
+            prefs.edit().putInt("sangeet_app_version_code", currentVersionCode).apply();
+        }
+        webView.clearCache(true);
 
         // Customize User-Agent so web app knows it is running as native Android APK
         String defaultUA = settings.getUserAgentString();
-        settings.setUserAgentString(defaultUA + " SangeetLocalApp/2.0.0 Mobile");
+        settings.setUserAgentString(defaultUA + " SangeetLocalApp/2.1.0 Mobile");
 
         // Long press anywhere to open source switch menu (GitHub Live, Bundled Offline, Local Wi-Fi)
         webView.setOnLongClickListener(v -> {
@@ -185,7 +198,21 @@ public class MainActivity extends AppCompatActivity {
                         }
                     }
                 }
-                return assetLoader.shouldInterceptRequest(request.getUrl());
+                WebResourceResponse assetResp = assetLoader.shouldInterceptRequest(request.getUrl());
+                if (assetResp != null) {
+                    Map<String, String> headers = assetResp.getResponseHeaders();
+                    Map<String, String> newHeaders = new HashMap<>();
+                    if (headers != null) {
+                        newHeaders.putAll(headers);
+                    }
+                    newHeaders.put("Cache-Control", "no-cache, no-store, must-revalidate");
+                    newHeaders.put("Pragma", "no-cache");
+                    newHeaders.put("Expires", "0");
+                    newHeaders.put("Access-Control-Allow-Origin", "*");
+                    assetResp.setResponseHeaders(newHeaders);
+                    return assetResp;
+                }
+                return null;
             }
 
             @Override
@@ -618,7 +645,11 @@ public class MainActivity extends AppCompatActivity {
         // Defaults to LOCAL_ASSET_URL for 0ms instant launch with zero white screen
         String currentUrl = prefs.getString(PREF_KEY_URL, LOCAL_ASSET_URL);
         if (webView != null) {
-            webView.loadUrl(currentUrl);
+            if (currentUrl.startsWith(LOCAL_ASSET_URL)) {
+                webView.loadUrl(LOCAL_ASSET_URL + "?v=" + System.currentTimeMillis());
+            } else {
+                webView.loadUrl(currentUrl);
+            }
         }
     }
 
@@ -640,6 +671,7 @@ public class MainActivity extends AppCompatActivity {
                     newUrl = "http://" + newUrl;
                 }
                 prefs.edit().putString(PREF_KEY_URL, newUrl).apply();
+                webView.clearCache(true);
                 webView.loadUrl(newUrl);
                 Toast.makeText(MainActivity.this, "Connecting to: " + newUrl, Toast.LENGTH_SHORT).show();
             }
@@ -647,7 +679,8 @@ public class MainActivity extends AppCompatActivity {
 
         builder.setNeutralButton("Bundled App (Offline)", (dialog, which) -> {
             prefs.edit().putString(PREF_KEY_URL, LOCAL_ASSET_URL).apply();
-            webView.loadUrl(LOCAL_ASSET_URL);
+            webView.clearCache(true);
+            webView.loadUrl(LOCAL_ASSET_URL + "?v=" + System.currentTimeMillis());
             Toast.makeText(MainActivity.this, "Switched to Bundled Offline App", Toast.LENGTH_SHORT).show();
         });
 

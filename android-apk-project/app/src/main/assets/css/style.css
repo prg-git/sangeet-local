@@ -513,6 +513,27 @@ body.theme-violet .main-view {
     gap: 12px;
 }
 
+.header-sync-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(16, 185, 129, 0.15);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    color: #10b981;
+    border-radius: var(--radius-full);
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.header-sync-btn:hover {
+    background: rgba(16, 185, 129, 0.25);
+    border-color: #10b981;
+    transform: translateY(-1px);
+}
+
 /* Primary Action Buttons */
 .btn-primary {
     background: linear-gradient(135deg, var(--primary), var(--accent));
@@ -2396,8 +2417,24 @@ html.skip-splash #appSplashScreen {
         white-space: nowrap;
     }
 
-    /* HIDE PC ADMIN CONTROLS & HEADER ACTIONS ON MOBILE (Theme & Tools moved to Menu) */
-    .header-actions,
+    /* HIDE PC ADMIN CONTROLS ON MOBILE (Theme & Tools moved to Menu) */
+    .header-actions {
+        display: flex !important;
+        align-items: center;
+        flex-shrink: 0;
+        gap: 6px;
+    }
+
+    .header-actions .header-sync-btn {
+        padding: 6px 8px;
+        gap: 0;
+        font-size: 11px;
+    }
+
+    .header-actions .header-sync-btn span {
+        display: none;
+    }
+
     .theme-dropdown,
     #themeSelect,
     #btnToggleMobilePreview,

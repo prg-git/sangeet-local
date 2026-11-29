@@ -1296,6 +1296,10 @@ class UIController {
     // --- VIEW SWITCHING & RENDERING ---
 
     async loadBannersAndAds() {
+        const isApk = (typeof navigator !== "undefined" && navigator.userAgent && navigator.userAgent.includes("SangeetLocalApp")) ||
+            window.location.hostname.includes("androidplatform.net") ||
+            window.location.protocol === "file:";
+
         // 1. Try local server API first, fallback to static JSON
         try {
             const bRes = await fetch("/api/banners?_t=" + Date.now(), { cache: "no-store" }).catch(() => null);
@@ -1305,6 +1309,18 @@ class UIController {
             }
         } catch (e) { }
 
+        // 2. If running inside APK, fetch latest banners from GitHub Pages Cloud
+        if (!this.bannersData && isApk) {
+            try {
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), 2000);
+                const bRes = await fetch("https://prg-git.github.io/sangeet-local/data/banners.json?_t=" + Date.now(), { cache: "no-store", signal: controller.signal });
+                clearTimeout(timer);
+                if (bRes.ok) this.bannersData = await bRes.json();
+            } catch (e) { }
+        }
+
+        // 3. Bundled local static banners
         if (!this.bannersData) {
             try {
                 const bRes = await fetch("data/banners.json?_t=" + Date.now(), { cache: "no-store" });
@@ -1312,6 +1328,7 @@ class UIController {
             } catch (e) { }
         }
 
+        // 4. Try local server API for ads
         try {
             const aRes = await fetch("/api/ads?_t=" + Date.now(), { cache: "no-store" }).catch(() => null);
             if (aRes && aRes.ok) {
@@ -1320,6 +1337,18 @@ class UIController {
             }
         } catch (e) { }
 
+        // 5. If running inside APK, fetch latest ads from GitHub Pages Cloud
+        if (!this.adsData && isApk) {
+            try {
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), 2000);
+                const aRes = await fetch("https://prg-git.github.io/sangeet-local/data/ads.json?_t=" + Date.now(), { cache: "no-store", signal: controller.signal });
+                clearTimeout(timer);
+                if (aRes.ok) this.adsData = await aRes.json();
+            } catch (e) { }
+        }
+
+        // 6. Bundled local static ads
         if (!this.adsData) {
             try {
                 const aRes = await fetch("data/ads.json?_t=" + Date.now(), { cache: "no-store" });
@@ -2719,6 +2748,20 @@ class UIController {
                     <p class="menu-page-subtitle">Personalize theme colors, sound effects & creator info</p>
                 </div>
 
+                <!-- 0. Live Cloud & Studio Sync Card -->
+                <div class="menu-section-card" style="border: 1px solid rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.08); box-shadow: 0 4px 16px rgba(16, 185, 129, 0.15);">
+                    <div class="menu-section-head" style="display: flex; align-items: center; justify-content: space-between;">
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <span class="menu-section-icon" style="font-size: 26px;">🔄</span>
+                            <div>
+                                <h3 class="menu-section-title" style="color: #10b981;">Check for Live Updates</h3>
+                                <p class="menu-section-desc">Instantly download new songs, covers & banners from cloud</p>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-primary" id="btnMenuTriggerSync" style="padding: 10px 18px; font-size: 13px; border-radius: 20px; white-space: nowrap;">Sync Now</button>
+                    </div>
+                </div>
+
                 <!-- 1. Theme Color Selection Deck -->
                 <div class="menu-section-card">
                     <div class="menu-section-head">
@@ -2881,6 +2924,9 @@ class UIController {
         const btnOpenQueue = document.getElementById("btnMenuOpenQueue");
         if (btnOpenQueue) btnOpenQueue.addEventListener("click", () => this.toggleQueueDrawer());
 
+        const btnMenuSync = document.getElementById("btnMenuTriggerSync");
+        if (btnMenuSync) btnMenuSync.addEventListener("click", () => this.triggerCloudSync());
+
         this.bindViewEvents([]);
     }
 
@@ -2890,10 +2936,58 @@ class UIController {
 
     // --- UTILITIES & HELPERS ---
 
+    async triggerCloudSync() {
+        this.showToast("🔄 Checking for live updates from cloud...");
+        try {
+            const isApk = (typeof navigator !== "undefined" && navigator.userAgent && navigator.userAgent.includes("SangeetLocalApp")) ||
+                window.location.hostname.includes("androidplatform.net") ||
+                window.location.protocol === "file:";
+
+            // Force refresh all songs from cloud or local server
+            const songs = await window.musicDB.getAllSongs(true);
+
+            // Fetch latest banners and ads with cache buster
+            let banners = null;
+            let ads = null;
+
+            if (isApk) {
+                try {
+                    const bRes = await fetch("https://prg-git.github.io/sangeet-local/data/banners.json?_t=" + Date.now(), { cache: "no-store" });
+                    if (bRes.ok) banners = await bRes.json();
+                } catch (e) { }
+                try {
+                    const aRes = await fetch("https://prg-git.github.io/sangeet-local/data/ads.json?_t=" + Date.now(), { cache: "no-store" });
+                    if (aRes.ok) ads = await aRes.json();
+                } catch (e) { }
+            } else {
+                try {
+                    const bRes = await fetch("data/banners.json?_t=" + Date.now(), { cache: "no-store" });
+                    if (bRes.ok) banners = await bRes.json();
+                } catch (e) { }
+                try {
+                    const aRes = await fetch("data/ads.json?_t=" + Date.now(), { cache: "no-store" });
+                    if (aRes.ok) ads = await aRes.json();
+                } catch (e) { }
+            }
+
+            if (banners) this.bannersData = banners;
+            if (ads) this.adsData = ads;
+
+            await this.updateCounters();
+            await this.refreshCurrentView();
+            this.showToast("✅ Mobile app updated to latest version! (" + (songs ? songs.length : 0) + " songs)");
+        } catch (err) {
+            this.showToast("⚠️ Sync check completed (using offline library)");
+        }
+    }
+
     // Real-Time Live Sync: Automatically detects when songs or covers are added/edited in PC Studio
     startLiveSync() {
         let lastSyncSignature = null;
         let isSyncing = false;
+        const isApk = (typeof navigator !== "undefined" && navigator.userAgent && navigator.userAgent.includes("SangeetLocalApp")) ||
+            window.location.hostname.includes("androidplatform.net") ||
+            window.location.protocol === "file:";
 
         const checkSync = async () => {
             if (isSyncing) return;
@@ -2909,6 +3003,12 @@ class UIController {
                         if (bData && bData.banners) banners = bData.banners;
                     }
                 } catch (e) { }
+                if (!banners && isApk) {
+                    try {
+                        const bRes = await fetch("https://prg-git.github.io/sangeet-local/data/banners.json?_t=" + Date.now(), { cache: "no-store" });
+                        if (bRes.ok) banners = await bRes.json();
+                    } catch (e) { }
+                }
                 if (!banners) {
                     try {
                         const bRes = await fetch("data/banners.json?_t=" + Date.now(), { cache: "no-store" });
@@ -2923,6 +3023,12 @@ class UIController {
                         if (aData && Array.isArray(aData.ads)) ads = aData.ads;
                     }
                 } catch (e) { }
+                if (!ads && isApk) {
+                    try {
+                        const aRes = await fetch("https://prg-git.github.io/sangeet-local/data/ads.json?_t=" + Date.now(), { cache: "no-store" });
+                        if (aRes.ok) ads = await aRes.json();
+                    } catch (e) { }
+                }
                 if (!ads) {
                     try {
                         const aRes = await fetch("data/ads.json?_t=" + Date.now(), { cache: "no-store" });

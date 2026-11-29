@@ -184,10 +184,35 @@ class MusicDB {
             }
         }
 
-        // Network-First for static hosting (GitHub Pages / remote web host):
+        // 3. Network-First / Cloud Sync:
+        // When running inside Android APK, check GitHub Pages Cloud first so published songs appear live on mobile!
+        const isApk = (typeof navigator !== "undefined" && navigator.userAgent && navigator.userAgent.includes("SangeetLocalApp")) ||
+            window.location.hostname.includes("androidplatform.net") ||
+            window.location.protocol === "file:";
+
+        if (isApk) {
+            try {
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), 2000);
+                const cloudRes = await fetch("https://prg-git.github.io/sangeet-local/data/library.json?_t=" + Date.now(), { cache: "no-store", signal: controller.signal });
+                clearTimeout(timer);
+                if (cloudRes.ok) {
+                    const cloudSongs = await cloudRes.json();
+                    if (Array.isArray(cloudSongs) && cloudSongs.length > 0) {
+                        this._songsCache = cloudSongs;
+                        await this.cacheSongsToIndexedDB(cloudSongs);
+                        return this.applyLikedState(cloudSongs);
+                    }
+                }
+            } catch (cloudErr) {
+                console.log("[MusicDB] Cloud sync skipped or offline, falling back to bundled assets:", cloudErr);
+            }
+        }
+
+        // 4. Bundled local assets (or web server relative path)
         try {
             const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), 1200);
+            const timer = setTimeout(() => controller.abort(), 1500);
             const staticRes = await fetch("data/library.json?_t=" + Date.now(), { cache: "no-store", signal: controller.signal });
             clearTimeout(timer);
             if (staticRes.ok) {

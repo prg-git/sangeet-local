@@ -5,25 +5,45 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sangeet Local - Regional Music Player</title>
-    <link rel="icon" type="image/png" href="icons/icon-192.png?v=20.0">
-    <link rel="apple-touch-icon" href="icons/icon-192.png?v=20.0">
-    <link rel="stylesheet" href="css/style.css?v=20.0">
+    <link rel="icon" type="image/png" href="icons/icon-192.png?v=21.0">
+    <link rel="apple-touch-icon" href="icons/icon-192.png?v=21.0">
+    <link rel="stylesheet" href="css/style.css?v=21.0">
     <link rel="manifest" href="manifest.json">
     <script>
-        // Force refresh service worker caches immediately
-        if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.getRegistrations().then(function (registrations) {
-                for (var r of registrations) {
-                    r.update();
-                }
-            });
-        }
-        if ('caches' in window) {
-            caches.keys().then(function (names) {
-                for (var name of names) {
-                    if (name !== 'sangeet-cache-v20') caches.delete(name);
-                }
-            });
+        // Check if running in Android native APK
+        var isApk = navigator.userAgent.indexOf("SangeetLocalApp") !== -1 || window.location.hostname.indexOf("androidplatform.net") !== -1;
+        if (isApk) {
+            // Native APK: Unregister any service workers and clear cache storage to eliminate stale asset bugs
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.getRegistrations().then(function (registrations) {
+                    for (var r of registrations) {
+                        r.unregister();
+                    }
+                });
+            }
+            if ('caches' in window) {
+                caches.keys().then(function (names) {
+                    for (var name of names) {
+                        caches.delete(name);
+                    }
+                });
+            }
+        } else {
+            // Web / PWA: Force refresh service worker caches
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.getRegistrations().then(function (registrations) {
+                    for (var r of registrations) {
+                        r.update();
+                    }
+                });
+            }
+            if ('caches' in window) {
+                caches.keys().then(function (names) {
+                    for (var name of names) {
+                        if (name !== 'sangeet-cache-v21') caches.delete(name);
+                    }
+                });
+            }
         }
         // If splash was already shown once in this session, skip it completely
         if (sessionStorage.getItem("sangeet_splash_shown") === "true") {
@@ -118,7 +138,7 @@
                 </h1>
                 <div class="splash-version-tag">
                     <span class="version-dot"></span>
-                    <span>Version 2.0.0</span>
+                    <span>Version 2.1.0</span>
                 </div>
                 <p class="splash-tagline">Personal & Regional Music Studio</p>
             </div>
@@ -176,7 +196,12 @@
                 </div>
 
                 <div class="header-actions">
-                    <!-- Clean header: Theme and EQ moved to dedicated Menu view -->
+                    <button type="button" class="header-sync-btn" id="btnSyncCloud" title="Sync live updates from cloud" aria-label="Sync Updates">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                            <path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46A7.93 7.93 0 0 0 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74A7.93 7.93 0 0 0 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/>
+                        </svg>
+                        <span>Sync</span>
+                    </button>
                 </div>
             </header>
 
@@ -682,12 +707,12 @@
     <!-- Scripts -->
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
-    <script src="js/db.js?v=20.0"></script>
-    <script src="js/id3.js?v=20.0"></script>
-    <script src="js/synth.js?v=20.0"></script>
-    <script src="js/audio.js?v=20.0"></script>
-    <script src="js/ui.js?v=20.0"></script>
-    <script src="js/app.js?v=20.0"></script>
+    <script src="js/db.js?v=21.0"></script>
+    <script src="js/id3.js?v=21.0"></script>
+    <script src="js/synth.js?v=21.0"></script>
+    <script src="js/audio.js?v=21.0"></script>
+    <script src="js/ui.js?v=21.0"></script>
+    <script src="js/app.js?v=21.0"></script>
 
     <script>
         // Splash screen handler: fast & smooth launch (0.8s - 1.0s); never shown again in this session
