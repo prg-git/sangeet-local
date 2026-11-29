@@ -1499,11 +1499,11 @@ class UIController {
             </div>
         `;
 
-        // Section: "Latest Albums & Songs"
+        // Section: "Latest Albums with Cover Images"
         if (filteredSongs.length > 0) {
             html += `
                 <div class="home-section-header">
-                    <h3 class="home-section-title">Latest Albums & Songs</h3>
+                    <h3 class="home-section-title">Latest Albums with Cover Images</h3>
                     <span class="home-section-more" data-view="library">View all</span>
                 </div>
                 <div class="home-rotation-cards-row">
@@ -1512,7 +1512,7 @@ class UIController {
             filteredSongs.slice(0, 8).forEach(song => {
                 const cover = this.getSongCoverUrl(song);
                 const meta = this.cleanMetadata(song.title, song.artist, song.audioUrl);
-                const subGenre = song.genre ? `${song.genre} · Mix` : 'Mix';
+                const albumOrGenre = song.album ? song.album : (song.genre ? `${song.genre} · Album` : 'Album');
                 html += `
                     <div class="rotation-card" data-song-id="${song.id}">
                         <div class="rotation-art-wrap">
@@ -1520,7 +1520,7 @@ class UIController {
                             <div class="rotation-play-fab" data-play-id="${song.id}">▶</div>
                         </div>
                         <div class="rotation-title" title="${this.escapeHtml(meta.title)}">${this.escapeHtml(meta.title)}</div>
-                        <div class="rotation-subtitle" title="${this.escapeHtml(meta.artist)}">${this.escapeHtml(meta.artist)} · ${this.escapeHtml(subGenre)}</div>
+                        <div class="rotation-subtitle" title="${this.escapeHtml(meta.artist)}">${this.escapeHtml(meta.artist)} · ${this.escapeHtml(albumOrGenre)}</div>
                     </div>
                 `;
             });
