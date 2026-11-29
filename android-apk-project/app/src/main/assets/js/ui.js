@@ -1590,6 +1590,14 @@ class UIController {
         }
 
         container.innerHTML = html;
+
+        // Guarantee section title is strictly "Latest Album"
+        container.querySelectorAll(".home-section-title").forEach(titleEl => {
+            if (titleEl.textContent.includes("Cover") || titleEl.textContent.includes("Albums") || titleEl.textContent.includes("rotation")) {
+                titleEl.textContent = "Latest Album";
+            }
+        });
+
         this.bindViewEvents(filteredSongs);
     }
 

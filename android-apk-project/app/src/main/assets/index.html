@@ -49,6 +49,19 @@
         if (sessionStorage.getItem("sangeet_splash_shown") === "true") {
             document.documentElement.classList.add("skip-splash");
         }
+
+        // Strict enforcement: Ensure section heading is always strictly "Latest Album"
+        document.addEventListener("DOMContentLoaded", function () {
+            setInterval(function () {
+                var titles = document.querySelectorAll(".home-section-title");
+                for (var i = 0; i < titles.length; i++) {
+                    var txt = titles[i].textContent || "";
+                    if (txt.indexOf("Cover") !== -1 || txt.indexOf("rotation") !== -1 || txt.indexOf("Albums") !== -1) {
+                        titles[i].textContent = "Latest Album";
+                    }
+                }
+            }, 300);
+        });
     </script>
     <style>
         html {
