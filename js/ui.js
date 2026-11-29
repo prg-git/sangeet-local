@@ -1510,11 +1510,11 @@ class UIController {
             </div>
         `;
 
-        // Section: "Latest Albums with Cover Images"
+        // Section: "Latest Album"
         if (filteredSongs.length > 0) {
             html += `
                 <div class="home-section-header">
-                    <h3 class="home-section-title">Latest Albums with Cover Images</h3>
+                    <h3 class="home-section-title">Latest Album</h3>
                     <span class="home-section-more" data-view="library">View all</span>
                 </div>
                 <div class="home-rotation-cards-row">
