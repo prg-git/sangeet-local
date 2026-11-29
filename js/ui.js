@@ -2756,20 +2756,6 @@ class UIController {
                     <p class="menu-page-subtitle">Personalize theme colors, sound effects & creator info</p>
                 </div>
 
-                <!-- 0. Live Cloud & Studio Sync Card -->
-                <div class="menu-section-card" style="border: 1px solid rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.08); box-shadow: 0 4px 16px rgba(16, 185, 129, 0.15);">
-                    <div class="menu-section-head" style="display: flex; align-items: center; justify-content: space-between;">
-                        <div style="display: flex; align-items: center; gap: 12px;">
-                            <span class="menu-section-icon" style="font-size: 26px;">🔄</span>
-                            <div>
-                                <h3 class="menu-section-title" style="color: #10b981;">Check for Live Updates</h3>
-                                <p class="menu-section-desc">Instantly download new songs, covers & banners from cloud</p>
-                            </div>
-                        </div>
-                        <button type="button" class="btn-primary" id="btnMenuTriggerSync" style="padding: 10px 18px; font-size: 13px; border-radius: 20px; white-space: nowrap;">Sync Now</button>
-                    </div>
-                </div>
-
                 <!-- 1. Theme Color Selection Deck -->
                 <div class="menu-section-card">
                     <div class="menu-section-head">
@@ -2931,9 +2917,6 @@ class UIController {
 
         const btnOpenQueue = document.getElementById("btnMenuOpenQueue");
         if (btnOpenQueue) btnOpenQueue.addEventListener("click", () => this.toggleQueueDrawer());
-
-        const btnMenuSync = document.getElementById("btnMenuTriggerSync");
-        if (btnMenuSync) btnMenuSync.addEventListener("click", () => this.triggerCloudSync());
 
         this.bindViewEvents([]);
     }

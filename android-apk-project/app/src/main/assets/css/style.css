@@ -2417,24 +2417,8 @@ html.skip-splash #appSplashScreen {
         white-space: nowrap;
     }
 
-    /* HIDE PC ADMIN CONTROLS ON MOBILE (Theme & Tools moved to Menu) */
-    .header-actions {
-        display: flex !important;
-        align-items: center;
-        flex-shrink: 0;
-        gap: 6px;
-    }
-
-    .header-actions .header-sync-btn {
-        padding: 6px 8px;
-        gap: 0;
-        font-size: 11px;
-    }
-
-    .header-actions .header-sync-btn span {
-        display: none;
-    }
-
+    /* HIDE PC ADMIN CONTROLS & HEADER ACTIONS ON MOBILE (Theme & Tools moved to Menu) */
+    .header-actions,
     .theme-dropdown,
     #themeSelect,
     #btnToggleMobilePreview,

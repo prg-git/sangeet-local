@@ -83,12 +83,6 @@ class SangeetApp {
             // Register keyboard shortcuts
             this.setupKeyboardShortcuts();
 
-            // Hook header sync button if present
-            const btnSync = document.getElementById("btnSyncCloud");
-            if (btnSync) {
-                btnSync.addEventListener("click", () => window.ui.triggerCloudSync());
-            }
-
             // Register PWA service worker
             this.registerServiceWorker();
 
