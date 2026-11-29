@@ -10,6 +10,7 @@ $DataDir = Join-Path $DocRoot "data"
 $LibraryFile = Join-Path $DataDir "library.json"
 $PlaylistsFile = Join-Path $DataDir "playlists.json"
 $BannersFile = Join-Path $DataDir "banners.json"
+$AdsFile = Join-Path $DataDir "ads.json"
 
 # Ensure directories and database files exist
 if (-not (Test-Path $MusicDir)) { New-Item -ItemType Directory -Path $MusicDir -Force | Out-Null }
@@ -18,6 +19,7 @@ if (-not (Test-Path $DataDir)) { New-Item -ItemType Directory -Path $DataDir -Fo
 if (-not (Test-Path $LibraryFile)) { Set-Content -Path $LibraryFile -Value "[]" -Encoding UTF8 }
 if (-not (Test-Path $PlaylistsFile)) { Set-Content -Path $PlaylistsFile -Value "[]" -Encoding UTF8 }
 if (-not (Test-Path $BannersFile)) { Set-Content -Path $BannersFile -Value "{}" -Encoding UTF8 }
+if (-not (Test-Path $AdsFile)) { Set-Content -Path $AdsFile -Value "[]" -Encoding UTF8 }
 
 # Detect Local Network IPv4 Address
 $LocalIP = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { 
@@ -677,6 +679,9 @@ while ($true) {
                 title = if ($payload.title) { $payload.title } else { "Sangeet Local" }
                 subtitle = if ($payload.subtitle) { $payload.subtitle } else { "" }
                 tag = if ($payload.tag) { $payload.tag } else { "🎵 Sangeet Local" }
+                greeting = if ($payload.greeting) { $payload.greeting } else { "WELCOME" }
+                headline = if ($payload.headline) { $payload.headline } else { "Refresh with Us" }
+                stylePreset = if ($payload.stylePreset) { $payload.stylePreset } else { "lime" }
                 coverUrl = $coverUrl
                 bgUrl = $bgUrl
                 songId = if ($payload.songId) { $payload.songId } else { "" }
@@ -691,6 +696,70 @@ while ($true) {
 
             Write-Host "Saved ${lang} banner: $($bannerObj.title)" -ForegroundColor Cyan
             & $SendJson "200 OK" @{ success = $true; banners = $currentBanners }
+            $Client.Close()
+            continue
+        }
+
+        # 9. GET /api/ads (Promotional & Advertisement sliding banners)
+        if ($Method -eq "GET" -and $Path -eq "/api/ads") {
+            $ads = Read-JsonFile $AdsFile
+            if (-not $ads) { $ads = @() }
+            & $SendJson "200 OK" @{ ads = $ads }
+            $Client.Close()
+            continue
+        }
+
+        # 10. POST /api/ads (Save or update ad carousel banners)
+        if ($Method -eq "POST" -and $Path -eq "/api/ads") {
+            $rawBody = & $ReadBodyBytes
+            $bodyStr = [System.Text.Encoding]::UTF8.GetString($rawBody)
+            $payload = Parse-JsonString $bodyStr
+
+            $currentAds = @(Read-JsonFile $AdsFile)
+            if ($payload.ads) {
+                $currentAds = @($payload.ads)
+            } elseif ($payload.ad) {
+                $newAd = $payload.ad
+                if ($newAd.imageBase64) {
+                    try {
+                        $cleanB64 = ($newAd.imageBase64 -replace '^data:image\/[^;]+;base64,', '').Trim() -replace '\s', ''
+                        $adBytes = [System.Convert]::FromBase64String($cleanB64)
+                        if (-not (Test-Path $CoversDir)) { New-Item -ItemType Directory -Path $CoversDir -Force | Out-Null }
+                        $adFilename = "ad_" + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() + ".jpg"
+                        $adFilePath = Join-Path $CoversDir $adFilename
+                        [System.IO.File]::WriteAllBytes($adFilePath, $adBytes)
+                        $newAd | Add-Member -NotePropertyName "imageUrl" -NotePropertyValue "/music/covers/$adFilename" -Force
+                        $newAd.PSObject.Properties.Remove("imageBase64")
+                    } catch {
+                        Write-Host "Failed to save ad image: $_" -ForegroundColor Red
+                    }
+                }
+
+                $foundIdx = -1
+                for ($ai = 0; $ai -lt $currentAds.Count; $ai++) {
+                    if ($currentAds[$ai].id -and $newAd.id -and ($currentAds[$ai].id -eq $newAd.id)) {
+                        $foundIdx = $ai
+                        break
+                    }
+                }
+                if ($foundIdx -ge 0) {
+                    $currentAds[$foundIdx] = $newAd
+                } else {
+                    if (-not $newAd.id) {
+                        $newAd | Add-Member -NotePropertyName "id" -NotePropertyValue ("ad_" + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()) -Force
+                    }
+                    $currentAds += $newAd
+                }
+            } elseif ($payload.deleteId) {
+                $currentAds = @($currentAds | Where-Object { $_.id -ne $payload.deleteId })
+            }
+
+            $jsonStr = ConvertTo-Json -InputObject $currentAds -Depth 10
+            [System.IO.File]::WriteAllText($AdsFile, $jsonStr, [System.Text.Encoding]::UTF8)
+            Auto-PublishToGit
+
+            Write-Host "Saved promotional ads ($($currentAds.Count) items)" -ForegroundColor Cyan
+            & $SendJson "200 OK" @{ success = $true; ads = $currentAds }
             $Client.Close()
             continue
         }

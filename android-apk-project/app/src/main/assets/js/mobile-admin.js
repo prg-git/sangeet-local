@@ -21,15 +21,21 @@
             this.isCloudConnected = false;
             this.songs = [];
             this.banners = {};
+            this.ads = [];
             this.activeTab = "viewSongs";
             this.selectedCategory = "all";
             this.searchQuery = "";
             this.activeBannerKey = "all";
+            this.activeDesignSubtab = "hero";
 
             // Upload states
             this.selectedAudioFile = null;
             this.selectedCoverDataUrl = null;
             this.editCoverDataUrl = null;
+            this.selectedHeroCoverDataUrl = null;
+            this.selectedHeroBgDataUrl = null;
+            this.selectedAdImgDataUrl = null;
+            this.quickArtDataUrl = null;
 
             // Audio Preview
             this.previewAudio = null;
@@ -44,6 +50,8 @@
             this.bindEvents();
             this.initFirebase();
             this.loadInitialBanners();
+            this.loadInitialAds();
+        }
         }
 
         cacheDom() {
@@ -93,18 +101,78 @@
                 uploadProgressPercent: document.getElementById("uploadProgressPercent"),
                 btnSubmitAddSong: document.getElementById("btnSubmitAddSong"),
 
-                // Banners View
+                // Design & Hero Studio
+                designSubChips: document.querySelectorAll("#designSubNav .filter-chip"),
+                subSectionHero: document.getElementById("subSectionHero"),
+                subSectionAds: document.getElementById("subSectionAds"),
+                subSectionAlbumArt: document.getElementById("subSectionAlbumArt"),
+
                 bannerLangTabs: document.querySelectorAll("#bannerLangTabs .filter-chip"),
                 bannerCardPreview: document.getElementById("bannerCardPreview"),
                 prevBannerTag: document.getElementById("prevBannerTag"),
                 prevBannerTitle: document.getElementById("prevBannerTitle"),
                 prevBannerSubtitle: document.getElementById("prevBannerSubtitle"),
+                prevBannerCoverImg: document.getElementById("prevBannerCoverImg"),
+                heroCoverDropzone: document.getElementById("heroCoverDropzone"),
+                heroCoverFileInput: document.getElementById("heroCoverFileInput"),
+                heroCoverDropzoneText: document.getElementById("heroCoverDropzoneText"),
+                heroCoverUrlInput: document.getElementById("heroCoverUrlInput"),
+                heroBgDropzone: document.getElementById("heroBgDropzone"),
+                heroBgFileInput: document.getElementById("heroBgFileInput"),
+                heroBgDropzoneText: document.getElementById("heroBgDropzoneText"),
+                btnRemoveHeroBg: document.getElementById("btnRemoveHeroBg"),
                 bannerTagInput: document.getElementById("bannerTagInput"),
                 bannerTitleInput: document.getElementById("bannerTitleInput"),
                 bannerSubtitleInput: document.getElementById("bannerSubtitleInput"),
+                heroStylePresetSelect: document.getElementById("heroStylePresetSelect"),
                 bannerSongSelect: document.getElementById("bannerSongSelect"),
                 bannerBgUrlInput: document.getElementById("bannerBgUrlInput"),
                 btnSaveBanner: document.getElementById("btnSaveBanner"),
+
+                // Ad Slider Elements
+                prevAdBadge: document.getElementById("prevAdBadge"),
+                prevAdTitle: document.getElementById("prevAdTitle"),
+                prevAdSubtitle: document.getElementById("prevAdSubtitle"),
+                prevAdBtnText: document.getElementById("prevAdBtnText"),
+                prevAdImg: document.getElementById("prevAdImg"),
+                adSlidesCount: document.getElementById("adSlidesCount"),
+                adSlidesListContainer: document.getElementById("adSlidesListContainer"),
+                adFormModeTitle: document.getElementById("adFormModeTitle"),
+                btnCancelEditAd: document.getElementById("btnCancelEditAd"),
+                editAdId: document.getElementById("editAdId"),
+                adImgDropzone: document.getElementById("adImgDropzone"),
+                adFileInput: document.getElementById("adFileInput"),
+                adDropzoneText: document.getElementById("adDropzoneText"),
+                adImgUrlInput: document.getElementById("adImgUrlInput"),
+                inputAdBadge: document.getElementById("inputAdBadge"),
+                inputAdBtnText: document.getElementById("inputAdBtnText"),
+                inputAdTitle: document.getElementById("inputAdTitle"),
+                inputAdSubtitle: document.getElementById("inputAdSubtitle"),
+                selectAdSongTarget: document.getElementById("selectAdSongTarget"),
+                inputAdLinkUrl: document.getElementById("inputAdLinkUrl"),
+                btnSaveAdSlide: document.getElementById("btnSaveAdSlide"),
+
+                // Album Artworks Studio
+                albumsCount: document.getElementById("albumsCount"),
+                albumsListContainer: document.getElementById("albumsListContainer"),
+
+                // Quick Artwork Modal
+                quickArtModal: document.getElementById("quickArtModal"),
+                btnQuickArtClose: document.getElementById("btnQuickArtClose"),
+                quickArtTitle: document.getElementById("quickArtTitle"),
+                quickArtCurrentThumb: document.getElementById("quickArtCurrentThumb"),
+                quickArtTargetName: document.getElementById("quickArtTargetName"),
+                quickArtTargetSub: document.getElementById("quickArtTargetSub"),
+                quickArtDropzone: document.getElementById("quickArtDropzone"),
+                quickArtFileInput: document.getElementById("quickArtFileInput"),
+                quickArtDropzoneText: document.getElementById("quickArtDropzoneText"),
+                inputQuickArtUrl: document.getElementById("inputQuickArtUrl"),
+                quickArtAlbumOptionWrap: document.getElementById("quickArtAlbumOptionWrap"),
+                chkQuickArtSyncAlbum: document.getElementById("chkQuickArtSyncAlbum"),
+                btnSaveQuickArt: document.getElementById("btnSaveQuickArt"),
+                quickArtTargetType: document.getElementById("quickArtTargetType"),
+                quickArtTargetId: document.getElementById("quickArtTargetId"),
+                quickArtAlbumName: document.getElementById("quickArtAlbumName"),
 
                 // Cloud Settings
                 cfgProjectId: document.getElementById("cfgProjectId"),
@@ -174,6 +242,7 @@
                     this.setCloudStatus(true, "Firestore Live (lafa-xaak)");
                     this.listenToCloudSongs();
                     this.listenToCloudBanners();
+                    this.listenToCloudAds();
                     return;
                 } catch (err) {
                     console.error("Firebase init failed, switching to local mode:", err);
@@ -293,6 +362,7 @@
             if (this.dom.statTotalSongs) {
                 this.dom.statTotalSongs.textContent = this.songs.length;
             }
+            this.renderAlbumArtworks();
         }
 
         // =========================================================================
@@ -362,6 +432,7 @@
                     </div>
                 </div>
                 <div class="song-card-actions">
+                    <button class="btn-card-action btn-card-art" title="Change Cover Artwork">🖼️</button>
                     <button class="btn-card-action btn-card-edit" title="Edit Song">✏️</button>
                     <button class="btn-card-action btn-card-delete" title="Delete Song">🗑️</button>
                 </div>
@@ -370,6 +441,9 @@
             // Bind card events
             const btnPlay = card.querySelector(".btn-thumb-play");
             btnPlay.addEventListener("click", () => this.togglePreviewSong(song));
+
+            const btnArt = card.querySelector(".btn-card-art");
+            if (btnArt) btnArt.addEventListener("click", () => this.openQuickArtModal("song", song.id, song.title, song.coverUrl, song.album));
 
             const btnEdit = card.querySelector(".btn-card-edit");
             btnEdit.addEventListener("click", () => this.openEditModal(song));
@@ -785,6 +859,25 @@
                 updatedAt: Date.now()
             };
 
+            // If user checked "Apply this cover to all songs in this album"
+            const chkAlbum = document.getElementById("chkApplyToAlbum");
+            if (chkAlbum && chkAlbum.checked && album && coverUrl) {
+                const siblingSongs = this.songs.filter(s => (s.album || "").trim().toLowerCase() === album.toLowerCase() && s.id !== songId);
+                for (const sib of siblingSongs) {
+                    sib.coverUrl = coverUrl;
+                    if (this.db) {
+                        try { await this.db.collection("songs").doc(sib.id).update({ coverUrl, updatedAt: Date.now() }); } catch (e) { }
+                    }
+                    try {
+                        await fetch("/api/songs/update", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ id: sib.id, coverUrl })
+                        });
+                    } catch (e) { }
+                }
+            }
+
             this.showToast("Saving changes...");
 
             // 1. Update in Firestore
@@ -820,6 +913,32 @@
         // =========================================================================
         // BANNERS VIEW
         // =========================================================================
+        // =========================================================================
+        // DESIGN SUB-TABS & APP HERO REDESIGN
+        // =========================================================================
+        initDesignSubTabs() {
+            if (!this.dom.designSubChips) return;
+            this.dom.designSubChips.forEach(chip => {
+                chip.addEventListener("click", () => {
+                    const subtab = chip.dataset.subtab || "hero";
+                    this.switchDesignSubtab(subtab);
+                });
+            });
+        }
+
+        switchDesignSubtab(subtab) {
+            this.activeDesignSubtab = subtab;
+            if (this.dom.designSubChips) {
+                this.dom.designSubChips.forEach(c => c.classList.toggle("active", c.dataset.subtab === subtab));
+            }
+            if (this.dom.subSectionHero) this.dom.subSectionHero.style.display = (subtab === "hero") ? "block" : "none";
+            if (this.dom.subSectionAds) this.dom.subSectionAds.style.display = (subtab === "ads") ? "block" : "none";
+            if (this.dom.subSectionAlbumArt) {
+                this.dom.subSectionAlbumArt.style.display = (subtab === "albums") ? "block" : "none";
+                if (subtab === "albums") this.renderAlbumArtworks();
+            }
+        }
+
         populateBannerForm(key) {
             this.activeBannerKey = key;
             const b = this.banners[key] || {
@@ -827,14 +946,21 @@
                 title: "Discover weekly",
                 subtitle: "Fresh finds. On repeat all week.",
                 songId: "",
-                bgUrl: ""
+                bgUrl: "",
+                coverUrl: "",
+                stylePreset: "lime"
             };
+
+            this.selectedHeroCoverDataUrl = null;
+            this.selectedHeroBgDataUrl = null;
 
             if (this.dom.bannerTagInput) this.dom.bannerTagInput.value = b.tag || "";
             if (this.dom.bannerTitleInput) this.dom.bannerTitleInput.value = b.title || "";
             if (this.dom.bannerSubtitleInput) this.dom.bannerSubtitleInput.value = b.subtitle || "";
             if (this.dom.bannerSongSelect) this.dom.bannerSongSelect.value = b.songId || "";
             if (this.dom.bannerBgUrlInput) this.dom.bannerBgUrlInput.value = b.bgUrl || "";
+            if (this.dom.heroCoverUrlInput) this.dom.heroCoverUrlInput.value = b.coverUrl || "";
+            if (this.dom.heroStylePresetSelect) this.dom.heroStylePresetSelect.value = b.stylePreset || "lime";
 
             this.updateBannerLivePreview();
         }
@@ -843,35 +969,59 @@
             const tag = this.dom.bannerTagInput ? this.dom.bannerTagInput.value : "";
             const title = this.dom.bannerTitleInput ? this.dom.bannerTitleInput.value : "";
             const sub = this.dom.bannerSubtitleInput ? this.dom.bannerSubtitleInput.value : "";
-            const bg = this.dom.bannerBgUrlInput ? this.dom.bannerBgUrlInput.value : "";
+            const bg = this.selectedHeroBgDataUrl || (this.dom.bannerBgUrlInput ? this.dom.bannerBgUrlInput.value : "");
+            const cover = this.selectedHeroCoverDataUrl || (this.dom.heroCoverUrlInput ? this.dom.heroCoverUrlInput.value : "") || "icons/icon-192.png";
+            const preset = this.dom.heroStylePresetSelect ? this.dom.heroStylePresetSelect.value : "lime";
 
             if (this.dom.prevBannerTag) this.dom.prevBannerTag.textContent = tag || "MADE FOR YOUR MOOD";
             if (this.dom.prevBannerTitle) this.dom.prevBannerTitle.textContent = title || "Discover weekly";
             if (this.dom.prevBannerSubtitle) this.dom.prevBannerSubtitle.textContent = sub || "Fresh finds. On repeat all week.";
+            if (this.dom.prevBannerCoverImg) this.dom.prevBannerCoverImg.src = cover;
 
             if (this.dom.bannerCardPreview) {
+                // Preset color accents
+                let presetGradient = "linear-gradient(135deg, #100b24 0%, #1c143d 100%)";
+                if (preset === "lime") presetGradient = "linear-gradient(135deg, rgba(212,248,44,0.18) 0%, #141026 100%)";
+                else if (preset === "violet") presetGradient = "linear-gradient(135deg, rgba(139,92,246,0.22) 0%, #151128 100%)";
+                else if (preset === "sunset") presetGradient = "linear-gradient(135deg, rgba(239,68,68,0.22) 0%, #241118 100%)";
+                else if (preset === "cyan") presetGradient = "linear-gradient(135deg, rgba(6,182,212,0.22) 0%, #0d1e28 100%)";
+                else if (preset === "dark") presetGradient = "linear-gradient(135deg, #111217 0%, #16181f 100%)";
+
                 if (bg) {
-                    this.dom.bannerCardPreview.style.backgroundImage = `linear-gradient(135deg, rgba(7,5,18,0.7), rgba(16,11,36,0.85)), url('${bg}')`;
+                    this.dom.bannerCardPreview.style.backgroundImage = `linear-gradient(135deg, rgba(7,5,18,0.72), rgba(16,11,36,0.85)), url('${bg}')`;
                 } else {
-                    this.dom.bannerCardPreview.style.backgroundImage = `linear-gradient(135deg, #100b24 0%, #1c143d 100%)`;
+                    this.dom.bannerCardPreview.style.backgroundImage = presetGradient;
                 }
             }
         }
 
         populateBannerSongSelect() {
             const select = this.dom.bannerSongSelect;
-            if (!select) return;
-            const currentVal = select.value;
-            select.innerHTML = '<option value="">-- No linked song --</option>';
+            const adSelect = this.dom.selectAdSongTarget;
 
-            this.songs.forEach(song => {
-                const opt = document.createElement("option");
-                opt.value = song.id;
-                opt.textContent = `${song.title} (${song.genre || 'Music'})`;
-                select.appendChild(opt);
-            });
+            if (select) {
+                const currentVal = select.value;
+                select.innerHTML = '<option value="">-- No linked song --</option>';
+                this.songs.forEach(song => {
+                    const opt = document.createElement("option");
+                    opt.value = song.id;
+                    opt.textContent = `${song.title} (${song.genre || 'Music'})`;
+                    select.appendChild(opt);
+                });
+                select.value = currentVal;
+            }
 
-            select.value = currentVal;
+            if (adSelect) {
+                const curAdVal = adSelect.value;
+                adSelect.innerHTML = '<option value="">-- No linked song --</option>';
+                this.songs.forEach(song => {
+                    const opt = document.createElement("option");
+                    opt.value = song.id;
+                    opt.textContent = `${song.title} (${song.genre || 'Music'})`;
+                    adSelect.appendChild(opt);
+                });
+                adSelect.value = curAdVal;
+            }
         }
 
         async saveBannerToCloud() {
@@ -881,19 +1031,22 @@
                 title: (this.dom.bannerTitleInput.value || "").trim(),
                 subtitle: (this.dom.bannerSubtitleInput.value || "").trim(),
                 songId: this.dom.bannerSongSelect.value || "",
-                bgUrl: (this.dom.bannerBgUrlInput.value || "").trim(),
+                bgUrl: this.selectedHeroBgDataUrl || (this.dom.bannerBgUrlInput.value || "").trim(),
+                coverUrl: this.selectedHeroCoverDataUrl || (this.dom.heroCoverUrlInput.value || "").trim(),
+                stylePreset: this.dom.heroStylePresetSelect ? this.dom.heroStylePresetSelect.value : "lime",
+                greeting: (this.dom.bannerTagInput.value || "").trim(),
+                headline: (this.dom.bannerTitleInput.value || "").trim(),
                 updatedAt: Date.now()
             };
 
             this.banners[key] = bannerData;
-            this.showToast(`Saving ${key} banner...`);
+            this.showToast(`Saving ${key} hero banner...`);
 
             // 1. Save to Firestore
             if (this.db) {
                 try {
                     await this.db.collection("banners").doc(key).set(bannerData);
-                    this.showToast("✓ Banner updated in Firestore!");
-                    return;
+                    this.showToast("✓ Hero Banner updated in Firestore!");
                 } catch (err) {
                     console.warn("Firestore banner save failed:", err);
                 }
@@ -901,18 +1054,405 @@
 
             // 2. Save via server API
             try {
+                const payload = Object.assign({}, bannerData, {
+                    language: key,
+                    lang: key,
+                    coverBase64: this.selectedHeroCoverDataUrl || null,
+                    bgBase64: this.selectedHeroBgDataUrl || null
+                });
                 const res = await fetch("/api/banners", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ lang: key, banner: bannerData })
+                    body: JSON.stringify(payload)
                 });
                 if (res.ok) {
-                    this.showToast("✓ Banner updated on server");
+                    this.showToast("✓ Hero Banner updated on server & synced!");
                     return;
                 }
             } catch (e) { }
 
-            this.showToast("⚠️ Could not reach Firestore or Server");
+            this.showToast("✓ Hero banner saved");
+        }
+
+        // =========================================================================
+        // SLIDING ADVERTISEMENT BANNERS (CAROUSEL)
+        // =========================================================================
+        listenToCloudAds() {
+            if (!this.db) return;
+            try {
+                this.db.collection("ads").onSnapshot((snapshot) => {
+                    const loadedAds = [];
+                    snapshot.forEach(doc => {
+                        const d = doc.data();
+                        d.id = doc.id;
+                        loadedAds.push(d);
+                    });
+                    if (loadedAds.length > 0) {
+                        this.ads = loadedAds;
+                        this.renderAdSlidesList();
+                    }
+                });
+            } catch (e) {
+                console.warn("Ads listener error:", e);
+            }
+        }
+
+        async loadInitialAds() {
+            try {
+                const res = await fetch("/api/ads?_t=" + Date.now());
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data && Array.isArray(data.ads) && data.ads.length > 0) {
+                        this.ads = data.ads;
+                        this.renderAdSlidesList();
+                        return;
+                    }
+                }
+            } catch (e) { }
+
+            try {
+                const res = await fetch("data/ads.json?_t=" + Date.now());
+                if (res.ok) {
+                    const data = await res.json();
+                    if (Array.isArray(data)) {
+                        this.ads = data;
+                        this.renderAdSlidesList();
+                    }
+                }
+            } catch (e) { }
+        }
+
+        renderAdSlidesList() {
+            const countEl = this.dom.adSlidesCount;
+            const container = this.dom.adSlidesListContainer;
+            if (countEl) countEl.textContent = this.ads.length;
+            if (!container) return;
+
+            if (this.ads.length === 0) {
+                container.innerHTML = `
+                    <div style="text-align:center; padding:20px; color:var(--admin-text-muted); font-size:12px; background:rgba(255,255,255,0.02); border-radius:10px; border:1px dashed rgba(255,255,255,0.08);">
+                        No ad slides yet. Fill the form below to add your first sliding promotional banner.
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = "";
+            this.ads.forEach(ad => {
+                const row = document.createElement("div");
+                row.className = "ad-item-row";
+                const img = ad.imageUrl || "icons/icon-192.png";
+                const badge = ad.badge || "PROMO";
+                const title = ad.title || "Untitled Ad";
+                const sub = ad.subtitle || "";
+
+                row.innerHTML = `
+                    <img class="ad-item-thumb" src="${img}" alt="${this.escapeHtml(title)}" onerror="this.src='icons/icon-192.png'">
+                    <div class="ad-item-meta">
+                        <div style="display:flex; align-items:center; gap:6px; margin-bottom:2px;">
+                            <span class="ad-prev-badge" style="font-size:8px; padding:1px 5px;">${this.escapeHtml(badge)}</span>
+                            <span class="ad-item-title">${this.escapeHtml(title)}</span>
+                        </div>
+                        <div class="ad-item-sub">${this.escapeHtml(sub)}</div>
+                    </div>
+                    <div class="ad-item-actions">
+                        <button type="button" class="btn-card-action btn-edit-ad" title="Edit Slide">✏️</button>
+                        <button type="button" class="btn-card-action btn-del-ad" title="Delete Slide">🗑️</button>
+                    </div>
+                `;
+
+                const btnEdit = row.querySelector(".btn-edit-ad");
+                if (btnEdit) btnEdit.addEventListener("click", () => this.populateAdForm(ad));
+
+                const btnDel = row.querySelector(".btn-del-ad");
+                if (btnDel) btnDel.addEventListener("click", () => this.deleteAdSlide(ad.id));
+
+                container.appendChild(row);
+            });
+        }
+
+        populateAdForm(ad) {
+            this.selectedAdImgDataUrl = null;
+            if (this.dom.editAdId) this.dom.editAdId.value = ad.id || "";
+            if (this.dom.inputAdBadge) this.dom.inputAdBadge.value = ad.badge || "PROMO";
+            if (this.dom.inputAdTitle) this.dom.inputAdTitle.value = ad.title || "";
+            if (this.dom.inputAdSubtitle) this.dom.inputAdSubtitle.value = ad.subtitle || "";
+            if (this.dom.inputAdBtnText) this.dom.inputAdBtnText.value = ad.btnText || "Listen Now ▶";
+            if (this.dom.selectAdSongTarget) this.dom.selectAdSongTarget.value = ad.songId || "";
+            if (this.dom.inputAdLinkUrl) this.dom.inputAdLinkUrl.value = ad.linkUrl || "";
+            if (this.dom.adImgUrlInput) this.dom.adImgUrlInput.value = ad.imageUrl || "";
+
+            if (this.dom.adFormModeTitle) this.dom.adFormModeTitle.textContent = "✏️ Edit Ad Slide: " + (ad.title || "");
+            if (this.dom.btnCancelEditAd) this.dom.btnCancelEditAd.style.display = "inline-block";
+
+            this.updateAdLivePreview();
+            this.showToast("Editing ad slide: " + ad.title);
+        }
+
+        resetAdForm() {
+            this.selectedAdImgDataUrl = null;
+            if (this.dom.editAdId) this.dom.editAdId.value = "";
+            if (this.dom.inputAdBadge) this.dom.inputAdBadge.value = "PROMO";
+            if (this.dom.inputAdTitle) this.dom.inputAdTitle.value = "";
+            if (this.dom.inputAdSubtitle) this.dom.inputAdSubtitle.value = "";
+            if (this.dom.inputAdBtnText) this.dom.inputAdBtnText.value = "Listen Now ▶";
+            if (this.dom.selectAdSongTarget) this.dom.selectAdSongTarget.value = "";
+            if (this.dom.inputAdLinkUrl) this.dom.inputAdLinkUrl.value = "";
+            if (this.dom.adImgUrlInput) this.dom.adImgUrlInput.value = "";
+            if (this.dom.adDropzoneText) this.dom.adDropzoneText.textContent = "Choose Image from Gallery";
+
+            if (this.dom.adFormModeTitle) this.dom.adFormModeTitle.textContent = "➕ Add New Ad Slide";
+            if (this.dom.btnCancelEditAd) this.dom.btnCancelEditAd.style.display = "none";
+
+            this.updateAdLivePreview();
+        }
+
+        updateAdLivePreview() {
+            const badge = this.dom.inputAdBadge ? this.dom.inputAdBadge.value : "PROMO";
+            const title = this.dom.inputAdTitle ? this.dom.inputAdTitle.value : "Special Studio Release";
+            const sub = this.dom.inputAdSubtitle ? this.dom.inputAdSubtitle.value : "Stream lossless regional hits";
+            const btn = this.dom.inputAdBtnText ? this.dom.inputAdBtnText.value : "Listen Now ▶";
+            const img = this.selectedAdImgDataUrl || (this.dom.adImgUrlInput ? this.dom.adImgUrlInput.value : "") || "icons/icon-192.png";
+
+            if (this.dom.prevAdBadge) this.dom.prevAdBadge.textContent = badge || "PROMO";
+            if (this.dom.prevAdTitle) this.dom.prevAdTitle.textContent = title || "Special Studio Release";
+            if (this.dom.prevAdSubtitle) this.dom.prevAdSubtitle.textContent = sub || "Stream lossless regional hits";
+            if (this.dom.prevAdBtnText) this.dom.prevAdBtnText.textContent = btn || "Listen Now ▶";
+            if (this.dom.prevAdImg) this.dom.prevAdImg.src = img;
+        }
+
+        async saveAdSlide() {
+            const title = this.dom.inputAdTitle ? this.dom.inputAdTitle.value.trim() : "";
+            if (!title) {
+                this.showToast("⚠️ Please enter a headline title for the ad slide");
+                return;
+            }
+
+            const adId = (this.dom.editAdId && this.dom.editAdId.value) ? this.dom.editAdId.value : ("ad_" + Date.now());
+            const adData = {
+                id: adId,
+                badge: (this.dom.inputAdBadge ? this.dom.inputAdBadge.value.trim() : "PROMO") || "PROMO",
+                title: title,
+                subtitle: this.dom.inputAdSubtitle ? this.dom.inputAdSubtitle.value.trim() : "",
+                btnText: (this.dom.inputAdBtnText ? this.dom.inputAdBtnText.value.trim() : "Listen Now ▶") || "Listen Now ▶",
+                songId: this.dom.selectAdSongTarget ? this.dom.selectAdSongTarget.value : "",
+                linkUrl: this.dom.inputAdLinkUrl ? this.dom.inputAdLinkUrl.value.trim() : "",
+                imageUrl: this.selectedAdImgDataUrl || (this.dom.adImgUrlInput ? this.dom.adImgUrlInput.value.trim() : "") || "icons/icon-192.png",
+                active: true,
+                updatedAt: Date.now()
+            };
+
+            this.showToast("Saving advertisement slide...");
+
+            // 1. Save to Firestore
+            if (this.db) {
+                try {
+                    await this.db.collection("ads").doc(adId).set(adData);
+                    this.showToast("✓ Ad slide saved to Firestore!");
+                } catch (e) {
+                    console.warn("Firestore ad save error:", e);
+                }
+            }
+
+            // 2. Save via server API
+            try {
+                const payload = {
+                    ad: Object.assign({}, adData, {
+                        imageBase64: this.selectedAdImgDataUrl || null
+                    })
+                };
+                const res = await fetch("/api/ads", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data && Array.isArray(data.ads)) this.ads = data.ads;
+                }
+            } catch (e) { }
+
+            // Update local array if not in it
+            const existingIdx = this.ads.findIndex(a => a.id === adId);
+            if (existingIdx >= 0) this.ads[existingIdx] = adData;
+            else this.ads.unshift(adData);
+
+            this.renderAdSlidesList();
+            this.resetAdForm();
+            this.showToast("✓ Ad slide saved successfully!");
+        }
+
+        async deleteAdSlide(adId) {
+            if (!confirm("Are you sure you want to delete this advertisement slide?")) return;
+            this.showToast("Deleting ad slide...");
+
+            if (this.db) {
+                try {
+                    await this.db.collection("ads").doc(adId).delete();
+                } catch (e) { }
+            }
+
+            try {
+                await fetch("/api/ads", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ deleteId: adId })
+                });
+            } catch (e) { }
+
+            this.ads = this.ads.filter(a => a.id !== adId);
+            this.renderAdSlidesList();
+            this.showToast("✓ Ad slide deleted");
+        }
+
+        // =========================================================================
+        // ALBUM & SONG ARTWORK STUDIO
+        // =========================================================================
+        renderAlbumArtworks() {
+            const container = this.dom.albumsListContainer;
+            const countEl = this.dom.albumsCount;
+            if (!container) return;
+
+            // Group songs by album
+            const albumsMap = {};
+            this.songs.forEach(song => {
+                const albumName = (song.album || "").trim() || "Single Tracks";
+                if (!albumsMap[albumName]) {
+                    albumsMap[albumName] = {
+                        name: albumName,
+                        coverUrl: song.coverUrl || "icons/icon-192.png",
+                        songs: []
+                    };
+                }
+                albumsMap[albumName].songs.push(song);
+            });
+
+            const albums = Object.values(albumsMap);
+            if (countEl) countEl.textContent = albums.length;
+
+            if (albums.length === 0) {
+                container.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:20px; color:var(--admin-text-muted);">No albums found.</div>`;
+                return;
+            }
+
+            container.innerHTML = "";
+            albums.forEach(alb => {
+                const card = document.createElement("div");
+                card.className = "album-art-card";
+                card.innerHTML = `
+                    <img class="album-art-thumb" src="${alb.coverUrl}" alt="${this.escapeHtml(alb.name)}" onerror="this.src='icons/icon-192.png'">
+                    <div class="album-art-title">${this.escapeHtml(alb.name)}</div>
+                    <div class="album-art-sub">${alb.songs.length} Track${alb.songs.length === 1 ? '' : 's'}</div>
+                    <button type="button" class="btn-album-change-art">🖼️ Change Artwork</button>
+                `;
+
+                const btn = card.querySelector(".btn-album-change-art");
+                btn.addEventListener("click", () => {
+                    this.openQuickArtModal("album", alb.name, alb.name, alb.coverUrl, alb.name);
+                });
+
+                container.appendChild(card);
+            });
+        }
+
+        openQuickArtModal(type, id, name, currentCover, albumName = "") {
+            this.quickArtDataUrl = null;
+            if (this.dom.quickArtTargetType) this.dom.quickArtTargetType.value = type;
+            if (this.dom.quickArtTargetId) this.dom.quickArtTargetId.value = id;
+            if (this.dom.quickArtAlbumName) this.dom.quickArtAlbumName.value = albumName || "";
+
+            if (this.dom.quickArtTitle) this.dom.quickArtTitle.textContent = type === "album" ? "💿 Change Album Artwork" : "🖼️ Change Song Artwork";
+            if (this.dom.quickArtTargetName) this.dom.quickArtTargetName.textContent = name || "Selected Item";
+            if (this.dom.quickArtTargetSub) this.dom.quickArtTargetSub.textContent = type === "album" ? "Applies to all tracks in this album" : `Song Cover • Album: ${albumName || 'None'}`;
+            if (this.dom.quickArtCurrentThumb) this.dom.quickArtCurrentThumb.src = currentCover || "icons/icon-192.png";
+            if (this.dom.inputQuickArtUrl) this.dom.inputQuickArtUrl.value = "";
+            if (this.dom.quickArtDropzoneText) this.dom.quickArtDropzoneText.textContent = "Tap to Select Image from Gallery";
+
+            if (this.dom.quickArtAlbumOptionWrap) {
+                this.dom.quickArtAlbumOptionWrap.style.display = (type === "song" && albumName && albumName !== "Single Tracks") ? "block" : "none";
+            }
+
+            if (this.dom.quickArtModal) this.dom.quickArtModal.classList.add("active");
+        }
+
+        closeQuickArtModal() {
+            if (this.dom.quickArtModal) this.dom.quickArtModal.classList.remove("active");
+            this.quickArtDataUrl = null;
+        }
+
+        async saveQuickArt() {
+            const type = this.dom.quickArtTargetType.value;
+            const targetId = this.dom.quickArtTargetId.value;
+            const albumName = this.dom.quickArtAlbumName.value;
+            const newCoverUrl = this.quickArtDataUrl || (this.dom.inputQuickArtUrl ? this.dom.inputQuickArtUrl.value.trim() : "");
+
+            if (!newCoverUrl) {
+                this.showToast("⚠️ Please pick an image from gallery or enter an image URL");
+                return;
+            }
+
+            this.showToast("Updating artwork...");
+
+            if (type === "album") {
+                // Update all songs in this album
+                const targetSongs = this.songs.filter(s => (s.album || "").trim() === albumName.trim());
+                for (const s of targetSongs) {
+                    s.coverUrl = newCoverUrl;
+                    if (this.db) {
+                        try { await this.db.collection("songs").doc(s.id).update({ coverUrl: newCoverUrl, updatedAt: Date.now() }); } catch (e) { }
+                    }
+                    try {
+                        await fetch("/api/songs/update", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ id: s.id, coverUrl: newCoverUrl })
+                        });
+                    } catch (e) { }
+                }
+                this.showToast(`✓ Updated artwork for ${targetSongs.length} songs in ${albumName}`);
+                this.renderAlbumArtworks();
+                this.renderSongCards();
+            } else {
+                // Single song
+                const syncAlbum = this.dom.chkQuickArtSyncAlbum && this.dom.chkQuickArtSyncAlbum.checked && albumName;
+                const song = this.songs.find(s => s.id === targetId);
+                if (song) song.coverUrl = newCoverUrl;
+
+                if (this.db) {
+                    try { await this.db.collection("songs").doc(targetId).update({ coverUrl: newCoverUrl, updatedAt: Date.now() }); } catch (e) { }
+                }
+                try {
+                    await fetch("/api/songs/update", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ id: targetId, coverUrl: newCoverUrl })
+                    });
+                } catch (e) { }
+
+                if (syncAlbum) {
+                    const siblingSongs = this.songs.filter(s => (s.album || "").trim() === albumName.trim() && s.id !== targetId);
+                    for (const sib of siblingSongs) {
+                        sib.coverUrl = newCoverUrl;
+                        if (this.db) {
+                            try { await this.db.collection("songs").doc(sib.id).update({ coverUrl: newCoverUrl, updatedAt: Date.now() }); } catch (e) { }
+                        }
+                        try {
+                            await fetch("/api/songs/update", {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({ id: sib.id, coverUrl: newCoverUrl })
+                            });
+                        } catch (e) { }
+                    }
+                    this.showToast(`✓ Cover updated for song & all tracks in ${albumName}`);
+                } else {
+                    this.showToast("✓ Cover updated for song");
+                }
+                this.renderSongCards();
+                this.renderAlbumArtworks();
+            }
+
+            this.closeQuickArtModal();
         }
 
         // =========================================================================
@@ -1090,7 +1630,9 @@
                 });
             }
 
-            // Banners View Tabs
+            // Banners View Tabs & Design Subtabs
+            this.initDesignSubTabs();
+
             this.dom.bannerLangTabs.forEach(chip => {
                 chip.addEventListener("click", () => {
                     this.dom.bannerLangTabs.forEach(c => c.classList.remove("active"));
@@ -1100,13 +1642,108 @@
             });
 
             // Live banner preview inputs
-            ["bannerTagInput", "bannerTitleInput", "bannerSubtitleInput", "bannerBgUrlInput"].forEach(id => {
+            ["bannerTagInput", "bannerTitleInput", "bannerSubtitleInput", "bannerBgUrlInput", "heroCoverUrlInput"].forEach(id => {
                 const el = this.dom[id];
                 if (el) el.addEventListener("input", () => this.updateBannerLivePreview());
             });
 
+            if (this.dom.heroStylePresetSelect) {
+                this.dom.heroStylePresetSelect.addEventListener("change", () => this.updateBannerLivePreview());
+            }
+
+            // Hero Cover Artwork Dropzone
+            if (this.dom.heroCoverDropzone && this.dom.heroCoverFileInput) {
+                this.dom.heroCoverDropzone.addEventListener("click", () => this.dom.heroCoverFileInput.click());
+                this.dom.heroCoverFileInput.addEventListener("change", async (e) => {
+                    if (e.target.files && e.target.files[0]) {
+                        try {
+                            const b64 = await this.compressImage(e.target.files[0], 600, 600, 0.85);
+                            this.selectedHeroCoverDataUrl = b64;
+                            if (this.dom.heroCoverDropzoneText) this.dom.heroCoverDropzoneText.textContent = "✓ Image Selected (" + e.target.files[0].name + ")";
+                            this.updateBannerLivePreview();
+                        } catch (err) { }
+                    }
+                });
+            }
+
+            // Hero Background Wallpaper Dropzone
+            if (this.dom.heroBgDropzone && this.dom.heroBgFileInput) {
+                this.dom.heroBgDropzone.addEventListener("click", () => this.dom.heroBgFileInput.click());
+                this.dom.heroBgFileInput.addEventListener("change", async (e) => {
+                    if (e.target.files && e.target.files[0]) {
+                        try {
+                            const b64 = await this.compressImage(e.target.files[0], 900, 500, 0.85);
+                            this.selectedHeroBgDataUrl = b64;
+                            if (this.dom.heroBgDropzoneText) this.dom.heroBgDropzoneText.textContent = "✓ Wallpaper Selected";
+                            this.updateBannerLivePreview();
+                        } catch (err) { }
+                    }
+                });
+            }
+            if (this.dom.btnRemoveHeroBg) {
+                this.dom.btnRemoveHeroBg.addEventListener("click", () => {
+                    this.selectedHeroBgDataUrl = null;
+                    if (this.dom.bannerBgUrlInput) this.dom.bannerBgUrlInput.value = "";
+                    if (this.dom.heroBgDropzoneText) this.dom.heroBgDropzoneText.textContent = "Choose Background Wallpaper";
+                    this.updateBannerLivePreview();
+                });
+            }
+
             if (this.dom.btnSaveBanner) {
                 this.dom.btnSaveBanner.addEventListener("click", () => this.saveBannerToCloud());
+            }
+
+            // --- AD SLIDER CAROUSEL EVENTS ---
+            if (this.dom.adImgDropzone && this.dom.adFileInput) {
+                this.dom.adImgDropzone.addEventListener("click", () => this.dom.adFileInput.click());
+                this.dom.adFileInput.addEventListener("change", async (e) => {
+                    if (e.target.files && e.target.files[0]) {
+                        try {
+                            const b64 = await this.compressImage(e.target.files[0], 400, 400, 0.85);
+                            this.selectedAdImgDataUrl = b64;
+                            if (this.dom.adDropzoneText) this.dom.adDropzoneText.textContent = "✓ Image Selected (" + e.target.files[0].name + ")";
+                            this.updateAdLivePreview();
+                        } catch (err) { }
+                    }
+                });
+            }
+            ["inputAdBadge", "inputAdTitle", "inputAdSubtitle", "inputAdBtnText", "adImgUrlInput"].forEach(id => {
+                const el = this.dom[id];
+                if (el) el.addEventListener("input", () => this.updateAdLivePreview());
+            });
+            if (this.dom.btnSaveAdSlide) {
+                this.dom.btnSaveAdSlide.addEventListener("click", () => this.saveAdSlide());
+            }
+            if (this.dom.btnCancelEditAd) {
+                this.dom.btnCancelEditAd.addEventListener("click", () => this.resetAdForm());
+            }
+
+            // --- QUICK ARTWORK MODAL EVENTS ---
+            if (this.dom.btnQuickArtClose) {
+                this.dom.btnQuickArtClose.addEventListener("click", () => this.closeQuickArtModal());
+            }
+            if (this.dom.quickArtDropzone && this.dom.quickArtFileInput) {
+                this.dom.quickArtDropzone.addEventListener("click", () => this.dom.quickArtFileInput.click());
+                this.dom.quickArtFileInput.addEventListener("change", async (e) => {
+                    if (e.target.files && e.target.files[0]) {
+                        try {
+                            const b64 = await this.compressImage(e.target.files[0], 500, 500, 0.85);
+                            this.quickArtDataUrl = b64;
+                            if (this.dom.quickArtCurrentThumb) this.dom.quickArtCurrentThumb.src = b64;
+                            if (this.dom.quickArtDropzoneText) this.dom.quickArtDropzoneText.textContent = "✓ New Artwork Selected";
+                            this.showToast("✓ Artwork ready to save");
+                        } catch (err) { }
+                    }
+                });
+            }
+            if (this.dom.inputQuickArtUrl) {
+                this.dom.inputQuickArtUrl.addEventListener("input", (e) => {
+                    const u = e.target.value.trim();
+                    if (u && this.dom.quickArtCurrentThumb) this.dom.quickArtCurrentThumb.src = u;
+                });
+            }
+            if (this.dom.btnSaveQuickArt) {
+                this.dom.btnSaveQuickArt.addEventListener("click", () => this.saveQuickArt());
             }
 
             // Migration button

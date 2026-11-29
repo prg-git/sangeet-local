@@ -1,0 +1,38 @@
+[
+  {
+    "id": "ad_1",
+    "badge": "FEATURED",
+    "title": "Koch Rajbongshi Folk & Melodies",
+    "subtitle": "Traditional instruments, authentic vocals & pure regional roots from Assam & Bengal",
+    "imageUrl": "icons/icon-192.png",
+    "btnText": "Listen Now ▶",
+    "linkUrl": "",
+    "songId": "song_1795530737675_998",
+    "category": "koch rajbongshi",
+    "active": true
+  },
+  {
+    "id": "ad_2",
+    "badge": "PROMO",
+    "title": "Bodo Studio Spotlight: Gwswthangni Simang",
+    "subtitle": "Stream the hit Bodo release in master lossless audio with zero interruptions",
+    "imageUrl": "icons/icon-192.png",
+    "btnText": "Play Hit ▶",
+    "linkUrl": "",
+    "songId": "song_bodo_gwswthangni_simang",
+    "category": "bodo",
+    "active": true
+  },
+  {
+    "id": "ad_3",
+    "badge": "STUDIO",
+    "title": "Basugaon Independent Music Studio",
+    "subtitle": "Empowering local artists & regional storytellers • Proudly handcrafted in Basugaon",
+    "imageUrl": "icons/icon-192.png",
+    "btnText": "Explore Melodies",
+    "linkUrl": "",
+    "songId": "",
+    "category": "assamese",
+    "active": true
+  }
+]

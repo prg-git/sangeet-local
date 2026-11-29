@@ -12,6 +12,9 @@ class UIController {
         this.historyIndex = 0;
         this.currentPlaylistId = null;
         this.bannersData = null;
+        this.adsData = null;
+        this.currentAdSlide = 0;
+        this.adCarouselTimer = null;
 
         // Visualizer animation frame
         this.animFrameId = null;
@@ -1295,11 +1298,30 @@ class UIController {
     async switchView(viewName, params = {}) {
         this.currentView = viewName;
 
-        // Ensure 3-language banners are loaded in background without blocking screen render
+        // Ensure 3-language banners & promotional ads are loaded in background without blocking screen render
         if (!this.bannersData) {
             fetch("data/banners.json?_t=" + Date.now(), { cache: "no-store" })
                 .then(bRes => bRes.ok ? bRes.json() : null)
-                .then(bData => { if (bData) this.bannersData = bData; })
+                .then(bData => {
+                    if (bData) {
+                        this.bannersData = bData;
+                        if (bData.ads && Array.isArray(bData.ads) && !this.adsData) {
+                            this.adsData = bData.ads;
+                            this.updateAdCarouselDom();
+                        }
+                    }
+                })
+                .catch(() => { });
+        }
+        if (!this.adsData) {
+            fetch("data/ads.json?_t=" + Date.now(), { cache: "no-store" })
+                .then(aRes => aRes.ok ? aRes.json() : null)
+                .then(aData => {
+                    if (Array.isArray(aData) && aData.length > 0) {
+                        this.adsData = aData;
+                        this.updateAdCarouselDom();
+                    }
+                })
                 .catch(() => { });
         }
 
@@ -1429,13 +1451,17 @@ class UIController {
         }
 
         const playSongId = spotlight ? spotlight.id : (filteredSongs[0] ? filteredSongs[0].id : (songs[0] ? songs[0].id : ""));
+        const heroGreeting = (currentBanner && currentBanner.greeting) ? currentBanner.greeting : "WELCOME";
+        const heroHeadline = (currentBanner && currentBanner.headline) ? currentBanner.headline : "Refresh with Us";
+        const heroStylePreset = (currentBanner && currentBanner.stylePreset) ? `hero-style-${currentBanner.stylePreset}` : "";
+        const heroBgStyle = (currentBanner && currentBanner.bgUrl) ? `style="background-image: linear-gradient(135deg, rgba(14, 16, 22, 0.88), rgba(20, 22, 30, 0.78)), url('${currentBanner.bgUrl}'); background-size: cover; background-position: center;"` : "";
 
         let html = `
             <!-- Top Header (WELCOME / Refresh with Us) -->
             <div class="home-inspiration-header">
                 <div class="home-header-left">
-                    <span class="home-greeting-tag">WELCOME</span>
-                    <h1 class="home-headline">Refresh with Us</h1>
+                    <span class="home-greeting-tag">${this.escapeHtml(heroGreeting)}</span>
+                    <h1 class="home-headline">${this.escapeHtml(heroHeadline)}</h1>
                 </div>
                 <div class="home-header-right">
                     <button class="home-header-circle-btn" id="btnHomeNotify" title="Audio Equalizer">
@@ -1446,13 +1472,8 @@ class UIController {
                 </div>
             </div>
 
-            <!-- Sleek Rounded Dark Capsule Search Bar (Inspired by Image 1) -->
-            <div class="home-search-pill-wrap">
-                <svg class="home-search-pill-icon" viewBox="0 0 24 24" width="20" height="20">
-                    <path fill="currentColor" d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
-                </svg>
-                <input type="text" class="home-search-pill-input" id="homeSearchInput" placeholder="Songs, artists, or a feeling" autocomplete="off">
-            </div>
+            <!-- Small Advertisement / Promo Sliding Banner -->
+            ${this.buildAdCarouselHtml()}
 
             <!-- Horizontal Filter Chips Row (Order: For you, Koch Rajbongshi, Assamese, Bodo) -->
             <div class="home-filter-pills-scroll">
@@ -1463,7 +1484,7 @@ class UIController {
             </div>
 
             <!-- Hero Mood Card (Directly inspired by Image 1: Split Lime Card + Album Art + Coral Play Button) -->
-            <div class="home-hero-mood-card" id="homeHeroCard" data-song-id="${playSongId}">
+            <div class="home-hero-mood-card ${heroStylePreset}" id="homeHeroCard" data-song-id="${playSongId}" ${heroBgStyle}>
                 <div class="hero-mood-left">
                     <span class="hero-mood-pill">${this.escapeHtml(bannerTag)}</span>
                     <h2 class="hero-mood-title">${this.escapeHtml(bannerTitle)}</h2>
@@ -1530,6 +1551,218 @@ class UIController {
 
         container.innerHTML = html;
         this.bindViewEvents(filteredSongs);
+    }
+
+    // --- PROMOTIONAL & ADVERTISEMENT SLIDING BANNER (CAROUSEL) ---
+
+    buildAdCarouselHtml() {
+        const ads = (this.adsData && Array.isArray(this.adsData) && this.adsData.length > 0)
+            ? this.adsData.filter(a => a.active !== false)
+            : [
+                {
+                    id: "ad_1",
+                    badge: "FEATURED",
+                    title: "Koch Rajbongshi Folk & Melodies",
+                    subtitle: "Traditional roots & pure regional soundscapes",
+                    imageUrl: "icons/icon-192.png",
+                    btnText: "Listen Now ▶",
+                    songId: "song_1795530737675_998",
+                    category: "koch rajbongshi"
+                },
+                {
+                    id: "ad_2",
+                    badge: "PROMO",
+                    title: "Bodo Studio Spotlight: Gwswthangni Simang",
+                    subtitle: "Stream the master hit in Hi-Fi audio with zero ads",
+                    imageUrl: "icons/icon-192.png",
+                    btnText: "Play Hit ▶",
+                    songId: "song_bodo_gwswthangni_simang",
+                    category: "bodo"
+                },
+                {
+                    id: "ad_3",
+                    badge: "STUDIO",
+                    title: "Basugaon Regional Sound Studio",
+                    subtitle: "Handcrafted with passion for independent artists",
+                    imageUrl: "icons/icon-192.png",
+                    btnText: "Explore",
+                    songId: "",
+                    category: "assamese"
+                }
+            ];
+
+        if (!ads.length) return "";
+
+        let slidesHtml = "";
+        ads.forEach((ad, idx) => {
+            const badge = ad.badge || "PROMO";
+            const title = ad.title || "Special Promotion";
+            const subtitle = ad.subtitle || "";
+            const img = ad.imageUrl || "icons/icon-192.png";
+            const btn = ad.btnText || "Listen Now ▶";
+            const songId = ad.songId || "";
+            const linkUrl = ad.linkUrl || "";
+            const category = ad.category || "";
+
+            slidesHtml += `
+                <div class="ad-slide ${idx === 0 ? 'active' : ''}" data-ad-idx="${idx}" data-song-id="${songId}" data-link-url="${linkUrl}" data-category="${category}">
+                    <div class="ad-slide-body">
+                        <div class="ad-badge-strip">
+                            <span class="ad-badge-pill">${this.escapeHtml(badge)}</span>
+                            <span class="ad-badge-dot"></span>
+                            <span class="ad-badge-sub">SPONSORED</span>
+                        </div>
+                        <h4 class="ad-slide-title">${this.escapeHtml(title)}</h4>
+                        <p class="ad-slide-desc">${this.escapeHtml(subtitle)}</p>
+                        <div class="ad-slide-action">
+                            <span class="ad-cta-btn">${this.escapeHtml(btn)}</span>
+                        </div>
+                    </div>
+                    <div class="ad-slide-art-wrap">
+                        <img src="${img}" alt="${this.escapeHtml(title)}" class="ad-slide-img" onerror="this.onerror=null; this.src='icons/icon-192.png';">
+                        <div class="ad-slide-glow"></div>
+                    </div>
+                </div>
+            `;
+        });
+
+        let dotsHtml = "";
+        ads.forEach((_, idx) => {
+            dotsHtml += `<button type="button" class="ad-dot ${idx === 0 ? 'active' : ''}" data-ad-dot="${idx}" aria-label="Go to slide ${idx + 1}"></button>`;
+        });
+
+        return `
+            <div class="home-ad-carousel-section" id="homeAdCarouselSection">
+                <div class="ad-carousel-container" id="adCarouselContainer">
+                    <div class="ad-carousel-track" id="adCarouselTrack">
+                        ${slidesHtml}
+                    </div>
+                    <button type="button" class="ad-nav-btn ad-nav-prev" id="btnAdPrev" aria-label="Previous Slide">‹</button>
+                    <button type="button" class="ad-nav-btn ad-nav-next" id="btnAdNext" aria-label="Next Slide">›</button>
+                </div>
+                <div class="ad-dots-wrap" id="adDotsWrap">
+                    ${dotsHtml}
+                </div>
+            </div>
+        `;
+    }
+
+    initAdCarousel() {
+        const section = document.getElementById("homeAdCarouselSection");
+        if (!section) return;
+
+        if (this.adCarouselTimer) {
+            clearInterval(this.adCarouselTimer);
+            this.adCarouselTimer = null;
+        }
+
+        const track = document.getElementById("adCarouselTrack");
+        const slides = track ? track.querySelectorAll(".ad-slide") : [];
+        const dots = section.querySelectorAll(".ad-dot");
+
+        if (slides.length <= 1) {
+            const navBtns = section.querySelectorAll(".ad-nav-btn");
+            navBtns.forEach(b => b.style.display = "none");
+            const dotsWrap = section.querySelector(".ad-dots-wrap");
+            if (dotsWrap) dotsWrap.style.display = "none";
+        }
+
+        const showSlide = (newIndex) => {
+            if (!slides.length) return;
+            this.currentAdSlide = (newIndex + slides.length) % slides.length;
+            slides.forEach((s, i) => s.classList.toggle("active", i === this.currentAdSlide));
+            dots.forEach((d, i) => d.classList.toggle("active", i === this.currentAdSlide));
+        };
+
+        const btnPrev = document.getElementById("btnAdPrev");
+        const btnNext = document.getElementById("btnAdNext");
+        if (btnPrev) btnPrev.addEventListener("click", (e) => { e.stopPropagation(); showSlide(this.currentAdSlide - 1); resetTimer(); });
+        if (btnNext) btnNext.addEventListener("click", (e) => { e.stopPropagation(); showSlide(this.currentAdSlide + 1); resetTimer(); });
+
+        dots.forEach(dot => {
+            dot.addEventListener("click", (e) => {
+                e.stopPropagation();
+                const idx = parseInt(dot.getAttribute("data-ad-dot"), 10);
+                showSlide(idx);
+                resetTimer();
+            });
+        });
+
+        // Slide click action: play linked song, open link, or switch category
+        slides.forEach(slide => {
+            slide.addEventListener("click", () => {
+                const songId = slide.getAttribute("data-song-id");
+                const linkUrl = slide.getAttribute("data-link-url");
+                const category = slide.getAttribute("data-category");
+
+                if (songId) {
+                    if (window.musicDB && window.musicDB.cachedSongs) {
+                        const found = window.musicDB.cachedSongs.find(s => String(s.id) === String(songId));
+                        if (found && window.audioPlayer) {
+                            window.audioPlayer.playSong(found);
+                            this.showToast(`▶ Playing ${found.title}`);
+                            return;
+                        }
+                    }
+                }
+                if (linkUrl) {
+                    window.open(linkUrl, "_blank");
+                    return;
+                }
+                if (category) {
+                    this.selectedFilter = category;
+                    this.refreshCurrentView();
+                }
+            });
+        });
+
+        // Touch swipe gestures for mobile phones
+        let touchStartX = 0;
+        let touchEndX = 0;
+        const container = document.getElementById("adCarouselContainer");
+        if (container) {
+            container.addEventListener("touchstart", (e) => {
+                touchStartX = e.changedTouches[0].screenX;
+            }, { passive: true });
+            container.addEventListener("touchend", (e) => {
+                touchEndX = e.changedTouches[0].screenX;
+                const diff = touchEndX - touchStartX;
+                if (Math.abs(diff) > 40) {
+                    if (diff < 0) showSlide(this.currentAdSlide + 1);
+                    else showSlide(this.currentAdSlide - 1);
+                    resetTimer();
+                }
+            }, { passive: true });
+        }
+
+        // Automatic smooth auto-slide timer (5 seconds)
+        const startTimer = () => {
+            if (slides.length > 1) {
+                this.adCarouselTimer = setInterval(() => {
+                    showSlide(this.currentAdSlide + 1);
+                }, 5000);
+            }
+        };
+        const resetTimer = () => {
+            if (this.adCarouselTimer) clearInterval(this.adCarouselTimer);
+            startTimer();
+        };
+        startTimer();
+    }
+
+    updateAdCarouselDom() {
+        if (this.currentView !== "home") return;
+        const existingSection = document.getElementById("homeAdCarouselSection");
+        if (!existingSection) return;
+
+        const newHtml = this.buildAdCarouselHtml();
+        const tempDiv = document.createElement("div");
+        tempDiv.innerHTML = newHtml;
+        const newSection = tempDiv.firstElementChild;
+        if (newSection && existingSection.parentNode) {
+            existingSection.parentNode.replaceChild(newSection, existingSection);
+            this.initAdCarousel();
+        }
     }
 
     // --- 2. LIBRARY VIEW ---
@@ -2016,25 +2249,8 @@ class UIController {
             });
         });
 
-        // Home search pill input (transitions into search view smoothly)
-        const homeSearchInput = document.getElementById("homeSearchInput");
-        if (homeSearchInput) {
-            homeSearchInput.addEventListener("input", (e) => {
-                const query = e.target.value.trim();
-                if (query.length > 0) {
-                    this.switchView("search", { query });
-                    if (this.dom.globalSearchInput) {
-                        this.dom.globalSearchInput.value = query;
-                    }
-                }
-            });
-            homeSearchInput.addEventListener("keydown", (e) => {
-                if (e.key === "Enter") {
-                    const query = homeSearchInput.value.trim();
-                    this.switchView("search", { query });
-                }
-            });
-        }
+        // Initialize promotional advertisement sliding banner (carousel)
+        this.initAdCarousel();
 
         // Header notify / EQ button
         const btnHomeNotify = document.getElementById("btnHomeNotify");
@@ -2686,14 +2902,20 @@ class UIController {
             try {
                 const songs = await window.musicDB.getAllSongs();
                 let banners = null;
+                let ads = null;
                 try {
                     const bRes = await fetch("data/banners.json?_t=" + Date.now(), { cache: "no-store" });
                     if (bRes.ok) banners = await bRes.json();
                 } catch (e) { }
+                try {
+                    const aRes = await fetch("data/ads.json?_t=" + Date.now(), { cache: "no-store" });
+                    if (aRes.ok) ads = await aRes.json();
+                } catch (e) { }
 
                 const songsSig = (songs || []).map(s => `${s.id}:${s.title}:${s.coverUrl || ''}:${s.updatedAt || ''}`).join("|");
                 const bannersSig = banners ? JSON.stringify(banners) : "";
-                const currentSignature = `${(songs || []).length}_${songsSig}_${bannersSig}`;
+                const adsSig = ads ? JSON.stringify(ads) : "";
+                const currentSignature = `${(songs || []).length}_${songsSig}_${bannersSig}_${adsSig}`;
 
                 if (lastSyncSignature === null) {
                     // Record initial baseline signature silently on launch without re-rendering or toasts
@@ -2705,10 +2927,14 @@ class UIController {
                     console.log("[LiveSync] Change detected from PC Admin Studio! Updating mobile view smoothly...");
                     if (banners) {
                         this.bannersData = banners;
+                        if (banners.ads && Array.isArray(banners.ads)) this.adsData = banners.ads;
+                    }
+                    if (ads) {
+                        this.adsData = ads;
                     }
                     await this.updateCounters();
                     await this.refreshCurrentView();
-                    this.showToast("⚡ Mobile library updated with latest songs from PC Studio!");
+                    this.showToast("⚡ Mobile library updated with latest songs from Studio!");
                 }
                 lastSyncSignature = currentSignature;
             } catch (err) {

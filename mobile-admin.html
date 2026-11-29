@@ -196,64 +196,238 @@
         </section>
 
         <!-- ========================================== -->
-        <!-- VIEW 3: BANNERS EDITOR                     -->
+        <!-- VIEW 3: DESIGN & ADS STUDIO                -->
         <!-- ========================================== -->
         <section id="viewBanners" class="admin-view-panel">
             <div class="admin-form-card">
                 <div class="form-section-title">
-                    <span>🎨</span> Featured Mood Banners
+                    <span>🎨</span> App Design, Hero & Ads Studio
                 </div>
 
-                <!-- Category Subtabs -->
-                <div class="admin-filter-scroll" id="bannerLangTabs">
-                    <button class="filter-chip active" data-banner-key="all">For You (All)</button>
-                    <button class="filter-chip" data-banner-key="koch_rajbongshi">Koch Rajbongshi</button>
-                    <button class="filter-chip" data-banner-key="assamese">Assamese</button>
-                    <button class="filter-chip" data-banner-key="bodo">Bodo</button>
+                <!-- Sub-Navigation Tabs: Hero Design vs Sliding Ad Banners vs Album Artwork -->
+                <div class="admin-filter-scroll" id="designSubNav" style="margin-bottom: 16px;">
+                    <button type="button" class="filter-chip active" id="btnSubTabHero" data-subtab="hero">🌟 Hero Card Redesign</button>
+                    <button type="button" class="filter-chip" id="btnSubTabAds" data-subtab="ads">📢 Sliding Ad Banners</button>
+                    <button type="button" class="filter-chip" id="btnSubTabAlbumArt" data-subtab="albums">💿 Album & Cover Art</button>
                 </div>
 
-                <!-- Live Banner Preview Card -->
-                <div id="bannerCardPreview" style="background:#0f172a; border-radius:18px; padding:18px; margin-bottom:18px; border:1px solid rgba(255,255,255,0.12); position:relative; overflow:hidden; min-height:150px; display:flex; flex-direction:column; justify-content:space-between; background-size:cover; background-position:center;">
-                    <div style="position:relative; z-index:2;">
-                        <span id="prevBannerTag" style="font-size:10px; font-weight:800; color:#d4f82c; text-transform:uppercase; letter-spacing:0.8px;">MADE FOR YOUR MOOD</span>
-                        <h2 id="prevBannerTitle" style="font-size:22px; font-weight:900; color:#ffffff; line-height:1.2; margin:6px 0 4px;">Discover weekly</h2>
-                        <p id="prevBannerSubtitle" style="font-size:12px; color:#cbd5e1; font-weight:500;">Fresh finds. On repeat all week.</p>
+                <!-- ------------------------------------------ -->
+                <!-- SUB-SECTION 1: HERO CARD REDESIGN          -->
+                <!-- ------------------------------------------ -->
+                <div id="subSectionHero" class="design-sub-section">
+                    <!-- Category Subtabs -->
+                    <div class="admin-filter-scroll" id="bannerLangTabs" style="margin-bottom: 12px;">
+                        <button type="button" class="filter-chip active" data-banner-key="all">For You (All)</button>
+                        <button type="button" class="filter-chip" data-banner-key="koch_rajbongshi">Koch Rajbongshi</button>
+                        <button type="button" class="filter-chip" data-banner-key="assamese">Assamese</button>
+                        <button type="button" class="filter-chip" data-banner-key="bodo">Bodo</button>
                     </div>
-                    <div style="position:relative; z-index:2; align-self:flex-end;">
-                        <div style="width:42px; height:42px; border-radius:50%; background:#ef4444; display:flex; align-items:center; justify-content:center; color:#fff; font-size:16px; box-shadow:0 4px 12px rgba(239,68,68,0.5);">▶</div>
+
+                    <!-- Live Hero Card Preview Deck -->
+                    <div class="preview-box-label">📱 Live App Hero Preview:</div>
+                    <div id="bannerCardPreview" class="hero-live-preview-deck">
+                        <div class="hero-preview-left">
+                            <span id="prevBannerTag" class="hero-preview-pill">MADE FOR YOUR MOOD</span>
+                            <h2 id="prevBannerTitle" class="hero-preview-title">Discover weekly</h2>
+                            <p id="prevBannerSubtitle" class="hero-preview-desc">Fresh finds. On repeat all week.</p>
+                        </div>
+                        <div class="hero-preview-right">
+                            <img id="prevBannerCoverImg" src="icons/icon-192.png" alt="Hero artwork" class="hero-preview-art">
+                            <div class="hero-preview-play-btn">▶</div>
+                        </div>
+                    </div>
+
+                    <!-- 1. Hero Artwork / Cover Image -->
+                    <div class="form-group" style="margin-top: 14px;">
+                        <label class="form-label">1. Hero Cover Artwork (Photo / Gallery / Camera)</label>
+                        <div class="upload-dropzone" id="heroCoverDropzone">
+                            <input type="file" id="heroCoverFileInput" accept="image/*" style="display:none;">
+                            <div class="dropzone-icon">🖼️</div>
+                            <div class="dropzone-text" id="heroCoverDropzoneText">Tap to Choose Hero Image from Gallery</div>
+                            <div class="dropzone-sub">Auto-compressed for instant mobile rendering</div>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:8px; margin-top:8px;">
+                            <span style="font-size:11px; color:var(--admin-text-muted); font-weight:700;">OR URL:</span>
+                            <input type="url" id="heroCoverUrlInput" class="form-input" style="padding:8px 12px; font-size:12px;" placeholder="https://example.com/hero-art.jpg">
+                        </div>
+                    </div>
+
+                    <!-- 2. Hero Background Wallpaper (Optional) -->
+                    <div class="form-group">
+                        <label class="form-label">2. Card Background Wallpaper (Optional Overlay)</label>
+                        <div class="upload-dropzone" id="heroBgDropzone">
+                            <input type="file" id="heroBgFileInput" accept="image/*" style="display:none;">
+                            <div class="dropzone-icon">🌌</div>
+                            <div class="dropzone-text" id="heroBgDropzoneText">Choose Background Wallpaper</div>
+                            <div class="dropzone-sub">Subtle texture / blur background behind text</div>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:8px; margin-top:8px;">
+                            <span style="font-size:11px; color:var(--admin-text-muted); font-weight:700;">OR URL:</span>
+                            <input type="url" id="bannerBgUrlInput" class="form-input" style="padding:8px 12px; font-size:12px;" placeholder="https://example.com/banner-bg.jpg">
+                        </div>
+                        <div style="margin-top:4px;">
+                            <button type="button" id="btnRemoveHeroBg" style="background:none; border:none; color:var(--admin-danger); font-size:11px; font-weight:700; cursor:pointer;">❌ Clear Wallpaper</button>
+                        </div>
+                    </div>
+
+                    <!-- 3. Headline & Text -->
+                    <div class="form-group">
+                        <label class="form-label" for="bannerTagInput">Hero Pill / Badge</label>
+                        <input type="text" id="bannerTagInput" class="form-input" placeholder="e.g. MADE FOR YOUR MOOD">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="bannerTitleInput">Headline Title</label>
+                        <input type="text" id="bannerTitleInput" class="form-input" placeholder="e.g. Discover weekly">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="bannerSubtitleInput">Subtitle / Description</label>
+                        <input type="text" id="bannerSubtitleInput" class="form-input" placeholder="e.g. Fresh finds. On repeat all week.">
+                    </div>
+
+                    <!-- 4. Design Theme & Song Link -->
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                        <div class="form-group">
+                            <label class="form-label" for="heroStylePresetSelect">Design Style Preset</label>
+                            <select id="heroStylePresetSelect" class="form-select">
+                                <option value="lime">⚡ Electric Lime (Default)</option>
+                                <option value="violet">🔮 Cyber Violet</option>
+                                <option value="sunset">🌅 Sunset Crimson</option>
+                                <option value="cyan">🌊 Ocean Cyan</option>
+                                <option value="dark">🌑 Matte Obsidian</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="bannerSongSelect">Featured Play Song</label>
+                            <select id="bannerSongSelect" class="form-select">
+                                <option value="">-- No linked song --</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button type="button" id="btnSaveBanner" class="btn-primary-action" style="margin-top:10px;">
+                        <span>💾</span> Save Hero Design to Cloud & Server
+                    </button>
+                </div>
+
+                <!-- ------------------------------------------ -->
+                <!-- SUB-SECTION 2: SLIDING AD BANNERS          -->
+                <!-- ------------------------------------------ -->
+                <div id="subSectionAds" class="design-sub-section" style="display:none;">
+                    <div style="margin-bottom:14px;">
+                        <p style="font-size:12px; color:var(--admin-text-muted);">
+                            Create and manage compact promotional banners that slide with touch gestures and auto-sliding on the mobile home screen.
+                        </p>
+                    </div>
+
+                    <!-- Live Ad Slider Preview -->
+                    <div class="preview-box-label">📱 Live Ad Slider Preview:</div>
+                    <div class="ad-slide-preview-card" id="adSlidePreviewCard">
+                        <div class="ad-prev-body">
+                            <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
+                                <span class="ad-prev-badge" id="prevAdBadge">PROMO</span>
+                                <span style="font-size:9px; color:#828796; font-weight:700;">SPONSORED</span>
+                            </div>
+                            <h4 id="prevAdTitle" style="font-size:13px; font-weight:800; color:#fff; margin:0 0 2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Special Studio Release</h4>
+                            <p id="prevAdSubtitle" style="font-size:11px; color:#9499a8; margin:0; display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; overflow:hidden;">Stream lossless regional hits</p>
+                            <div style="margin-top:4px;">
+                                <span id="prevAdBtnText" style="font-size:10px; font-weight:700; color:var(--admin-lime); background:rgba(212,248,44,0.12); padding:2px 8px; border-radius:999px; border:1px solid rgba(212,248,44,0.3);">Listen Now ▶</span>
+                            </div>
+                        </div>
+                        <div class="ad-prev-art">
+                            <img id="prevAdImg" src="icons/icon-192.png" alt="Ad image">
+                        </div>
+                    </div>
+
+                    <!-- Active Ad Slides Deck -->
+                    <div class="form-section-title" style="margin-top:20px; font-size:13px;">
+                        <span>📋</span> Configured Ad Slides (<span id="adSlidesCount">0</span>)
+                    </div>
+                    <div id="adSlidesListContainer" style="display:flex; flex-direction:column; gap:8px; margin-bottom:18px;">
+                        <!-- Injected dynamically via mobile-admin.js -->
+                    </div>
+
+                    <!-- Add / Edit Ad Slide Form Card -->
+                    <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:14px;">
+                        <div style="font-size:13px; font-weight:800; color:#fff; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center;">
+                            <span id="adFormModeTitle">➕ Add New Ad Slide</span>
+                            <button type="button" id="btnCancelEditAd" style="display:none; background:none; border:none; color:var(--admin-warning); font-size:11px; font-weight:700; cursor:pointer;">✕ Cancel Edit</button>
+                        </div>
+                        <input type="hidden" id="editAdId">
+
+                        <!-- Ad Image Picker -->
+                        <div class="form-group">
+                            <label class="form-label">Ad Banner Image (Photo / Gallery / URL)</label>
+                            <div class="upload-dropzone" id="adImgDropzone" style="padding:16px 10px;">
+                                <input type="file" id="adFileInput" accept="image/*" style="display:none;">
+                                <div class="dropzone-icon" style="font-size:24px;">🖼️</div>
+                                <div class="dropzone-text" id="adDropzoneText" style="font-size:12px;">Choose Image from Gallery</div>
+                            </div>
+                            <div style="display:flex; align-items:center; gap:8px; margin-top:6px;">
+                                <span style="font-size:11px; color:var(--admin-text-muted); font-weight:700;">OR URL:</span>
+                                <input type="url" id="adImgUrlInput" class="form-input" style="padding:8px 12px; font-size:12px;" placeholder="https://example.com/banner.jpg">
+                            </div>
+                        </div>
+
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                            <div class="form-group">
+                                <label class="form-label" for="inputAdBadge">Badge Text</label>
+                                <input type="text" id="inputAdBadge" class="form-input" placeholder="e.g. FEATURED, PROMO, AD" value="PROMO">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="inputAdBtnText">Button Label</label>
+                                <input type="text" id="inputAdBtnText" class="form-input" placeholder="e.g. Listen Now ▶" value="Listen Now ▶">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="inputAdTitle">Headline Title *</label>
+                            <input type="text" id="inputAdTitle" class="form-input" placeholder="e.g. Koch Rajbongshi Heritage Album" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="inputAdSubtitle">Subtitle / Tagline</label>
+                            <input type="text" id="inputAdSubtitle" class="form-input" placeholder="e.g. Stream master-quality regional tracks">
+                        </div>
+
+                        <!-- Target Action -->
+                        <div class="form-group">
+                            <label class="form-label" for="selectAdSongTarget">On Tap Action: Play Song</label>
+                            <select id="selectAdSongTarget" class="form-select">
+                                <option value="">-- No linked song --</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="inputAdLinkUrl">OR External URL Link</label>
+                            <input type="url" id="inputAdLinkUrl" class="form-input" placeholder="https://example.com">
+                        </div>
+
+                        <button type="button" id="btnSaveAdSlide" class="btn-primary-action" style="margin-top:12px;">
+                            <span>🚀</span> Save Ad Slide to Cloud
+                        </button>
                     </div>
                 </div>
 
-                <div class="form-group">
-                    <label class="form-label" for="bannerTagInput">Badge / Tag</label>
-                    <input type="text" id="bannerTagInput" class="form-input" placeholder="e.g. MADE FOR YOUR MOOD">
+                <!-- ------------------------------------------ -->
+                <!-- SUB-SECTION 3: ALBUM & COVER ART STUDIO    -->
+                <!-- ------------------------------------------ -->
+                <div id="subSectionAlbumArt" class="design-sub-section" style="display:none;">
+                    <div style="margin-bottom:14px;">
+                        <p style="font-size:12px; color:var(--admin-text-muted);">
+                            Manage artwork for entire albums or individual songs. Changing an album's cover automatically updates all tracks in that album.
+                        </p>
+                    </div>
+
+                    <div class="form-section-title" style="font-size:13px;">
+                        <span>💿</span> Distinct Albums in Library (<span id="albumsCount">0</span>)
+                    </div>
+                    <div id="albumsListContainer" style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:18px;">
+                        <!-- Injected dynamically via mobile-admin.js -->
+                    </div>
                 </div>
 
-                <div class="form-group">
-                    <label class="form-label" for="bannerTitleInput">Headline Title</label>
-                    <input type="text" id="bannerTitleInput" class="form-input" placeholder="e.g. Discover weekly">
-                </div>
-
-                <div class="form-group">
-                    <label class="form-label" for="bannerSubtitleInput">Subtitle / Description</label>
-                    <input type="text" id="bannerSubtitleInput" class="form-input" placeholder="e.g. Fresh regional finds">
-                </div>
-
-                <div class="form-group">
-                    <label class="form-label" for="bannerSongSelect">Featured Play Song</label>
-                    <select id="bannerSongSelect" class="form-select">
-                        <option value="">-- No linked song --</option>
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label class="form-label" for="bannerBgUrlInput">Background Image URL</label>
-                    <input type="url" id="bannerBgUrlInput" class="form-input" placeholder="https://example.com/banner-bg.jpg">
-                </div>
-
-                <button type="button" id="btnSaveBanner" class="btn-primary-action">
-                    <span>💾</span> Save Banner to Cloud
-                </button>
             </div>
         </section>
 
@@ -349,11 +523,15 @@
                 </div>
 
                 <div class="form-group">
-                    <label class="form-label" for="editSongCoverUrl">Cover Image URL</label>
+                    <label class="form-label" for="editSongCoverUrl">Cover / Album Artwork</label>
                     <input type="url" id="editSongCoverUrl" class="form-input" placeholder="https://example.com/cover.jpg">
-                    <div style="margin-top:6px;">
+                    <div style="display:flex; gap:8px; margin-top:8px;">
                         <input type="file" id="editCoverFileInput" accept="image/*" style="display:none;">
-                        <button type="button" id="btnEditChooseCover" class="btn-secondary-action" style="padding:6px 12px; font-size:12px;">📷 Pick from Phone Gallery</button>
+                        <button type="button" id="btnEditChooseCover" class="btn-secondary-action" style="padding:8px 12px; font-size:12px;">📷 Pick from Gallery / Camera</button>
+                    </div>
+                    <div style="margin-top:8px; display:flex; align-items:center; gap:8px;">
+                        <input type="checkbox" id="chkApplyToAlbum" style="width:16px; height:16px; accent-color:var(--admin-lime);">
+                        <label for="chkApplyToAlbum" style="font-size:12px; color:var(--admin-text-muted); cursor:pointer;">Apply this cover to all songs in this album</label>
                     </div>
                 </div>
 
@@ -370,6 +548,55 @@
         </div>
     </div>
 
+    <!-- Quick Artwork Change Modal -->
+    <div class="admin-modal-overlay" id="quickArtModal">
+        <div class="admin-modal-sheet">
+            <div class="sheet-handle"></div>
+            <div class="sheet-header">
+                <h3 class="sheet-title" id="quickArtTitle">🖼️ Change Artwork</h3>
+                <button type="button" class="sheet-close-btn" id="btnQuickArtClose">✕</button>
+            </div>
+            <div style="padding:10px 0;">
+                <input type="hidden" id="quickArtTargetType" value="song">
+                <input type="hidden" id="quickArtTargetId" value="">
+                <input type="hidden" id="quickArtAlbumName" value="">
+
+                <div style="display:flex; gap:14px; align-items:center; margin-bottom:16px;">
+                    <img id="quickArtCurrentThumb" src="icons/icon-192.png" alt="Current artwork" style="width:70px; height:70px; border-radius:12px; object-fit:cover; border:1px solid rgba(255,255,255,0.12);">
+                    <div>
+                        <strong id="quickArtTargetName" style="color:#fff; font-size:14px; display:block;">Target Item</strong>
+                        <span id="quickArtTargetSub" style="color:var(--admin-text-muted); font-size:12px;">Song Cover Artwork</span>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Pick Artwork from Phone Gallery or Camera</label>
+                    <div class="upload-dropzone" id="quickArtDropzone" style="padding:16px 10px;">
+                        <input type="file" id="quickArtFileInput" accept="image/*" style="display:none;">
+                        <div class="dropzone-icon" style="font-size:24px;">🖼️</div>
+                        <div class="dropzone-text" id="quickArtDropzoneText" style="font-size:12px;">Tap to Select Image from Gallery</div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="inputQuickArtUrl">OR Image URL</label>
+                    <input type="url" id="inputQuickArtUrl" class="form-input" placeholder="https://example.com/cover.jpg">
+                </div>
+
+                <div id="quickArtAlbumOptionWrap" style="display:none; margin-bottom:14px;">
+                    <label style="display:flex; align-items:center; gap:8px; font-size:12px; color:var(--admin-lime); cursor:pointer;">
+                        <input type="checkbox" id="chkQuickArtSyncAlbum" checked style="width:16px; height:16px; accent-color:var(--admin-lime);">
+                        <span>Apply artwork to all tracks in this album</span>
+                    </label>
+                </div>
+
+                <button type="button" id="btnSaveQuickArt" class="btn-primary-action">
+                    <span>💾</span> Save & Update Artwork
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Bottom Sticky Navigation -->
     <nav class="admin-bottom-nav">
         <div class="admin-nav-item active" data-tab="viewSongs">
@@ -382,7 +609,7 @@
         </div>
         <div class="admin-nav-item" data-tab="viewBanners">
             <span class="nav-icon">🎨</span>
-            <span>Banners</span>
+            <span>Design & Ads</span>
         </div>
         <div class="admin-nav-item" data-tab="viewSettings">
             <span class="nav-icon">⚙️</span>
