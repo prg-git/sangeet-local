@@ -147,7 +147,10 @@ public class MainActivity extends AppCompatActivity {
         settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
 
         // Always purge stale WebView cache and check if app version upgraded
-        int currentVersionCode = BuildConfig.VERSION_CODE;
+        int currentVersionCode = 3;
+        try {
+            currentVersionCode = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
+        } catch (Exception ignored) {}
         int lastSavedVersion = prefs.getInt("sangeet_app_version_code", -1);
         if (lastSavedVersion < currentVersionCode) {
             webView.clearCache(true);
