@@ -983,8 +983,10 @@ while ($true) {
                 $Writer.WriteLine("Content-Length: $TotalLength")
                 $Writer.WriteLine("Accept-Ranges: bytes")
                 $Writer.WriteLine("Access-Control-Allow-Origin: *")
-                if ($Ext -eq ".json" -or $FilePath -match 'covers') {
-                    $Writer.WriteLine("Cache-Control: no-cache, must-revalidate")
+                if ($Ext -eq ".html" -or $Ext -eq ".js" -or $Ext -eq ".css" -or $Ext -eq ".json" -or $FilePath -match 'covers') {
+                    $Writer.WriteLine("Cache-Control: no-cache, no-store, must-revalidate")
+                    $Writer.WriteLine("Pragma: no-cache")
+                    $Writer.WriteLine("Expires: 0")
                 }
                 $Writer.WriteLine("Connection: close")
                 $Writer.WriteLine()

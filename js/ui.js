@@ -1295,34 +1295,45 @@ class UIController {
 
     // --- VIEW SWITCHING & RENDERING ---
 
+    async loadBannersAndAds() {
+        // 1. Try local server API first, fallback to static JSON
+        try {
+            const bRes = await fetch("/api/banners?_t=" + Date.now(), { cache: "no-store" }).catch(() => null);
+            if (bRes && bRes.ok) {
+                const bData = await bRes.json();
+                if (bData && bData.banners) this.bannersData = bData.banners;
+            }
+        } catch (e) { }
+
+        if (!this.bannersData) {
+            try {
+                const bRes = await fetch("data/banners.json?_t=" + Date.now(), { cache: "no-store" });
+                if (bRes.ok) this.bannersData = await bRes.json();
+            } catch (e) { }
+        }
+
+        try {
+            const aRes = await fetch("/api/ads?_t=" + Date.now(), { cache: "no-store" }).catch(() => null);
+            if (aRes && aRes.ok) {
+                const aData = await aRes.json();
+                if (aData && Array.isArray(aData.ads)) this.adsData = aData.ads;
+            }
+        } catch (e) { }
+
+        if (!this.adsData) {
+            try {
+                const aRes = await fetch("data/ads.json?_t=" + Date.now(), { cache: "no-store" });
+                if (aRes.ok) this.adsData = await aRes.json();
+            } catch (e) { }
+        }
+    }
+
     async switchView(viewName, params = {}) {
         this.currentView = viewName;
 
-        // Ensure 3-language banners & promotional ads are loaded in background without blocking screen render
-        if (!this.bannersData) {
-            fetch("data/banners.json?_t=" + Date.now(), { cache: "no-store" })
-                .then(bRes => bRes.ok ? bRes.json() : null)
-                .then(bData => {
-                    if (bData) {
-                        this.bannersData = bData;
-                        if (bData.ads && Array.isArray(bData.ads) && !this.adsData) {
-                            this.adsData = bData.ads;
-                            this.updateAdCarouselDom();
-                        }
-                    }
-                })
-                .catch(() => { });
-        }
-        if (!this.adsData) {
-            fetch("data/ads.json?_t=" + Date.now(), { cache: "no-store" })
-                .then(aRes => aRes.ok ? aRes.json() : null)
-                .then(aData => {
-                    if (Array.isArray(aData) && aData.length > 0) {
-                        this.adsData = aData;
-                        this.updateAdCarouselDom();
-                    }
-                })
-                .catch(() => { });
+        // Ensure banners & ads are loaded so Home view renders accurately on frame 1
+        if (!this.bannersData || !this.adsData) {
+            await this.loadBannersAndAds();
         }
 
         // Highlight sidebar & mobile bottom nav
@@ -2888,17 +2899,36 @@ class UIController {
             if (isSyncing) return;
             isSyncing = true;
             try {
-                const songs = await window.musicDB.getAllSongs();
+                const songs = await window.musicDB.getAllSongs(true);
                 let banners = null;
                 let ads = null;
                 try {
-                    const bRes = await fetch("data/banners.json?_t=" + Date.now(), { cache: "no-store" });
-                    if (bRes.ok) banners = await bRes.json();
+                    const bRes = await fetch("/api/banners?_t=" + Date.now(), { cache: "no-store" }).catch(() => null);
+                    if (bRes && bRes.ok) {
+                        const bData = await bRes.json();
+                        if (bData && bData.banners) banners = bData.banners;
+                    }
                 } catch (e) { }
+                if (!banners) {
+                    try {
+                        const bRes = await fetch("data/banners.json?_t=" + Date.now(), { cache: "no-store" });
+                        if (bRes.ok) banners = await bRes.json();
+                    } catch (e) { }
+                }
+
                 try {
-                    const aRes = await fetch("data/ads.json?_t=" + Date.now(), { cache: "no-store" });
-                    if (aRes.ok) ads = await aRes.json();
+                    const aRes = await fetch("/api/ads?_t=" + Date.now(), { cache: "no-store" }).catch(() => null);
+                    if (aRes && aRes.ok) {
+                        const aData = await aRes.json();
+                        if (aData && Array.isArray(aData.ads)) ads = aData.ads;
+                    }
                 } catch (e) { }
+                if (!ads) {
+                    try {
+                        const aRes = await fetch("data/ads.json?_t=" + Date.now(), { cache: "no-store" });
+                        if (aRes.ok) ads = await aRes.json();
+                    } catch (e) { }
+                }
 
                 const songsSig = (songs || []).map(s => `${s.id}:${s.title}:${s.coverUrl || ''}:${s.updatedAt || ''}`).join("|");
                 const bannersSig = banners ? JSON.stringify(banners) : "";

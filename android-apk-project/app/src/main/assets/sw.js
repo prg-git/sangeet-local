@@ -3,7 +3,7 @@
  * Enables offline caching with Network-First strategy so updates appear instantly.
  */
 
-const CACHE_NAME = "sangeet-cache-v18";
+const CACHE_NAME = "sangeet-cache-v20";
 const ASSETS = [
     "./",
     "./index.html",
@@ -17,7 +17,7 @@ const ASSETS = [
     "./manifest.json",
     "./data/library.json",
     "./data/banners.json",
-    "./data/songs.json"
+    "./data/ads.json"
 ];
 
 self.addEventListener("install", (e) => {

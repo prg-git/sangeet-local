@@ -18,26 +18,23 @@ class MusicDB {
 
     async initFirestore() {
         if (this._firestore) return this._firestore;
-        if (typeof firebase !== "undefined" && firebase.apps) {
-            try {
-                if (!firebase.apps.length) {
-                    let config = {
-                        projectId: "lafa-xaak",
-                        storageBucket: "lafa-xaak.appspot.com",
-                        apiKey: "AIzaSyDummyKeyForPublicFirestoreRules"
-                    };
-                    try {
-                        const saved = localStorage.getItem("sangeet_firebase_config");
-                        if (saved) config = Object.assign(config, JSON.parse(saved));
-                    } catch (e) { }
-                    firebase.initializeApp(config);
+        try {
+            const saved = localStorage.getItem("sangeet_firebase_config");
+            if (saved) {
+                const config = JSON.parse(saved);
+                if (config && config.apiKey && config.apiKey !== "AIzaSyDummyKeyForPublicFirestoreRules") {
+                    if (typeof firebase !== "undefined" && firebase.apps) {
+                        if (!firebase.apps.length) {
+                            firebase.initializeApp(config);
+                        }
+                        this._firestore = firebase.firestore();
+                        this._isFirestoreConnected = true;
+                        return this._firestore;
+                    }
                 }
-                this._firestore = firebase.firestore();
-                this._isFirestoreConnected = true;
-                return this._firestore;
-            } catch (err) {
-                console.warn("Firestore init in db.js error:", err);
             }
+        } catch (e) {
+            console.warn("Firestore init in db.js error:", e);
         }
         return null;
     }
