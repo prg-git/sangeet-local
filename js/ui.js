@@ -1499,11 +1499,11 @@ class UIController {
             </div>
         `;
 
-        // Section: "Your rotation" (Image 1 "Your late-night rotation")
+        // Section: "Latest Albums & Songs"
         if (filteredSongs.length > 0) {
             html += `
                 <div class="home-section-header">
-                    <h3 class="home-section-title">Your rotation</h3>
+                    <h3 class="home-section-title">Latest Albums & Songs</h3>
                     <span class="home-section-more" data-view="library">View all</span>
                 </div>
                 <div class="home-rotation-cards-row">
