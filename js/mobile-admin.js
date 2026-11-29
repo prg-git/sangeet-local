@@ -267,16 +267,17 @@
 
         setCloudStatus(connected, message) {
             this.isCloudConnected = connected;
+            const isLive = connected || (message && message.toLowerCase().includes("live"));
             if (this.dom.cloudStatusDot) {
-                this.dom.cloudStatusDot.style.background = connected ? "var(--admin-success)" : "var(--admin-warning)";
-                this.dom.cloudStatusDot.style.boxShadow = connected ? "0 0 8px var(--admin-success)" : "0 0 8px var(--admin-warning)";
+                this.dom.cloudStatusDot.style.background = isLive ? "var(--admin-success)" : "var(--admin-warning)";
+                this.dom.cloudStatusDot.style.boxShadow = isLive ? "0 0 8px var(--admin-success)" : "0 0 8px var(--admin-warning)";
             }
             if (this.dom.cloudStatusText) {
                 this.dom.cloudStatusText.textContent = message;
             }
             if (this.dom.statCloudMode) {
-                this.dom.statCloudMode.textContent = connected ? "Live Firestore" : "Local REST";
-                this.dom.statCloudMode.style.color = connected ? "var(--admin-lime)" : "var(--admin-accent)";
+                this.dom.statCloudMode.textContent = connected ? "Live Firestore" : "Server REST";
+                this.dom.statCloudMode.style.color = isLive ? "var(--admin-lime)" : "var(--admin-accent)";
             }
         }
 
