@@ -10,8 +10,19 @@ android {
         applicationId "com.sangeet.local"
         minSdk 24
         targetSdk 34
-        versionCode 4
-        versionName "2.2.0"
+        versionCode 5
+        versionName "2.3.0"
+    }
+
+    signingConfigs {
+        release {
+            if (file("sangeet.keystore").exists()) {
+                storeFile file("sangeet.keystore")
+                storePassword "sangeet123"
+                keyAlias "sangeetkey"
+                keyPassword "sangeet123"
+            }
+        }
     }
 
     buildFeatures {
@@ -19,9 +30,17 @@ android {
     }
 
     buildTypes {
+        debug {
+            if (file("sangeet.keystore").exists()) {
+                signingConfig signingConfigs.release
+            }
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (file("sangeet.keystore").exists()) {
+                signingConfig signingConfigs.release
+            }
         }
     }
     compileOptions {

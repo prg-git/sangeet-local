@@ -163,7 +163,7 @@ public class MainActivity extends AppCompatActivity {
 
         // Customize User-Agent so web app knows it is running as native Android APK
         String defaultUA = settings.getUserAgentString();
-        settings.setUserAgentString(defaultUA + " SangeetLocalApp/2.1.0 Mobile");
+        settings.setUserAgentString(defaultUA + " SangeetLocalApp/2.3.0 Mobile");
 
         // Long press anywhere to open source switch menu (GitHub Live, Bundled Offline, Local Wi-Fi)
         webView.setOnLongClickListener(v -> {
@@ -226,6 +226,20 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
+                // In native APK: Always purge any stale service workers or cache storage
+                view.evaluateJavascript(
+                    "(function() {" +
+                    "  if ('serviceWorker' in navigator) {" +
+                    "    navigator.serviceWorker.getRegistrations().then(function(regs) {" +
+                    "      for (var r of regs) r.unregister();" +
+                    "    });" +
+                    "  }" +
+                    "  if ('caches' in window) {" +
+                    "    caches.keys().then(function(keys) {" +
+                    "      for (var k of keys) caches.delete(k);" +
+                    "    });" +
+                    "  }" +
+                    "})();", null);
             }
 
             @Override
@@ -233,7 +247,7 @@ public class MainActivity extends AppCompatActivity {
                 super.onReceivedError(view, request, error);
                 // If offline and trying to load remote URL, smoothly fallback to bundled local app without blocking UI
                 if (request.isForMainFrame() && !request.getUrl().toString().startsWith(LOCAL_ASSET_URL)) {
-                    view.loadUrl(LOCAL_ASSET_URL);
+                    view.loadUrl(LOCAL_ASSET_URL + "?v=" + System.currentTimeMillis());
                 }
             }
         });
@@ -254,7 +268,8 @@ public class MainActivity extends AppCompatActivity {
         checkNotificationPermission();
 
         // Live auto-update: Reset saved URL to GITHUB_PAGES_URL so mobile app automatically refreshes with live GitHub updates
-        if (LOCAL_ASSET_URL.equals(prefs.getString(PREF_KEY_URL, ""))) {
+        String savedUrl = prefs.getString(PREF_KEY_URL, "");
+        if (savedUrl.isEmpty() || savedUrl.contains("androidplatform.net") || savedUrl.contains("github.io")) {
             prefs.edit().putString(PREF_KEY_URL, GITHUB_PAGES_URL).apply();
         }
 
@@ -650,11 +665,13 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void loadCurrentServerUrl() {
-        // Defaults to GITHUB_PAGES_URL so updates published to GitHub automatically appear on mobile without installing new APK!
+        // Defaults to GITHUB_PAGES_URL with timestamp so updates published to GitHub appear instantly without caching!
         String currentUrl = prefs.getString(PREF_KEY_URL, GITHUB_PAGES_URL);
         if (webView != null) {
             if (currentUrl.startsWith(LOCAL_ASSET_URL)) {
                 webView.loadUrl(LOCAL_ASSET_URL + "?v=" + System.currentTimeMillis());
+            } else if (currentUrl.contains("github.io")) {
+                webView.loadUrl(GITHUB_PAGES_URL + "?_t=" + System.currentTimeMillis());
             } else {
                 webView.loadUrl(currentUrl);
             }

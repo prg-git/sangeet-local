@@ -3,7 +3,7 @@
  * Enables offline caching with Network-First strategy so updates appear instantly.
  */
 
-const CACHE_NAME = "sangeet-cache-v21";
+const CACHE_NAME = "sangeet-cache-v22";
 const ASSETS = [
     "./",
     "./index.html",

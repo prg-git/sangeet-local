@@ -5,19 +5,27 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sangeet Local - Regional Music Player</title>
-    <link rel="icon" type="image/png" href="icons/icon-192.png?v=21.0">
-    <link rel="apple-touch-icon" href="icons/icon-192.png?v=21.0">
-    <link rel="stylesheet" href="css/style.css?v=21.0">
+    <link rel="icon" type="image/png" href="icons/icon-192.png?v=22.0">
+    <link rel="apple-touch-icon" href="icons/icon-192.png?v=22.0">
+    <link rel="stylesheet" href="css/style.css?v=22.0">
     <link rel="manifest" href="manifest.json">
     <script>
         // Check if running in Android native APK
-        var isApk = navigator.userAgent.indexOf("SangeetLocalApp") !== -1 || window.location.hostname.indexOf("androidplatform.net") !== -1;
+        var isApk = (navigator.userAgent && navigator.userAgent.indexOf("SangeetLocalApp") !== -1) ||
+                    window.location.hostname.indexOf("androidplatform.net") !== -1 ||
+                    window.location.protocol === "file:";
+
         if (isApk) {
-            // Native APK: Unregister any service workers and clear cache storage to eliminate stale asset bugs
+            // Native APK: Force unregister any service workers and purge caches to prevent stale asset bugs
             if ('serviceWorker' in navigator) {
                 navigator.serviceWorker.getRegistrations().then(function (registrations) {
+                    var hadSw = registrations && registrations.length > 0;
                     for (var r of registrations) {
                         r.unregister();
+                    }
+                    if (hadSw && !sessionStorage.getItem('sangeet_sw_cleaned_v22')) {
+                        sessionStorage.setItem('sangeet_sw_cleaned_v22', 'true');
+                        window.location.reload();
                     }
                 });
             }
@@ -40,7 +48,7 @@
             if ('caches' in window) {
                 caches.keys().then(function (names) {
                     for (var name of names) {
-                        if (name !== 'sangeet-cache-v21') caches.delete(name);
+                        if (name !== 'sangeet-cache-v22') caches.delete(name);
                     }
                 });
             }
@@ -60,7 +68,7 @@
                         titles[i].textContent = "Latest Album";
                     }
                 }
-            }, 300);
+            }, 200);
         });
     </script>
     <style>
@@ -151,7 +159,7 @@
                 </h1>
                 <div class="splash-version-tag">
                     <span class="version-dot"></span>
-                    <span>Version 2.1.0</span>
+                    <span>Version 2.3.0</span>
                 </div>
                 <p class="splash-tagline">Personal & Regional Music Studio</p>
             </div>
@@ -715,12 +723,12 @@
     <!-- Scripts -->
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
-    <script src="js/db.js?v=21.0"></script>
-    <script src="js/id3.js?v=21.0"></script>
-    <script src="js/synth.js?v=21.0"></script>
-    <script src="js/audio.js?v=21.0"></script>
-    <script src="js/ui.js?v=21.0"></script>
-    <script src="js/app.js?v=21.0"></script>
+    <script src="js/db.js?v=22.0"></script>
+    <script src="js/id3.js?v=22.0"></script>
+    <script src="js/synth.js?v=22.0"></script>
+    <script src="js/audio.js?v=22.0"></script>
+    <script src="js/ui.js?v=22.0"></script>
+    <script src="js/app.js?v=22.0"></script>
 
     <script>
         // Splash screen handler: fast & smooth launch (0.8s - 1.0s); never shown again in this session

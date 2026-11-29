@@ -23,6 +23,17 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
+      - name: Setup Signing Keystore
+        run: |
+          if [ ! -f android-apk-project/app/sangeet.keystore ]; then
+            echo "Generating persistent keystore for consistent APK upgrades..."
+            keytool -genkey -v -keystore android-apk-project/app/sangeet.keystore -storepass sangeet123 -alias sangeetkey -keypass sangeet123 -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=SangeetLocal, OU=Mobile, O=Sangeet, L=Basugaon, S=Assam, C=IN"
+          fi
+
+      - name: Sync Web Assets to Android Assets
+        run: |
+          cp -r index.html sw.js manifest.json css js data icons android-apk-project/app/src/main/assets/
+
       - name: Make Gradle Wrapper Executable
         run: chmod +x android-apk-project/gradlew
 
@@ -54,37 +65,26 @@ jobs:
         uses: softprops/action-gh-release@v2
         if: github.ref == 'refs/heads/main'
         with:
-          tag_name: v2.0.0
-          name: "Sangeet Local v2.0.0 (Android APK)"
+          tag_name: v2.3.0
+          name: "Sangeet Local v2.3.0 (Android APK)"
           body: |
-            ## 🎵 Sangeet Local - Android App (APK) v2.0.0
-            **Version:** 2.0.0  
+            ## 🎵 Sangeet Local - Android App (APK) v2.3.0
+            **Version:** 2.3.0  
             **Developed at Basugaon by Parag**
 
-            ### 📱 What's New in Version 2.0.0:
-            - **Modern Redesigned Home UI & Aesthetic**:
-              - Sleek Modern Home UI: Dynamic greeting ("Good Morning/Evening"), "Find your rhythm." headline.
-              - Rounded dark capsule search bar with "Songs, artists, or a feeling" placeholder.
-              - Electric Lime active filter pills ("For you", "Bodo", "Koch Rajbongshi", "Assamese", "Liked").
-              - Split Hero Mood Card ("MADE FOR YOUR MOOD", "Discover weekly") with glowing circular play button.
-              - "Your rotation" section cards with smooth rounded artwork and metadata subtitles.
-              - Streamlined 4-tab bottom navigation (Home, Search, Library, Liked) with Menu section removed.
-              - Modern minimalist glowing splash screen with pulsing dots and fast 200ms dismiss.
-            - **Mobile Experience & Bug Fixes**:
-              - Repeat feature completely fixed: Repeat All, Repeat One, and Repeat Off now cycle properly with synchronized icons (🔁 and 🔂).
-              - Deleted outdated architecture and engineering cards from About.
-              - Ultra-fast startup (<250ms) with zero flicker or glitch.
-              - Auto-restores default or last played track on launch so the player is never blank.
-              - 100% circular vinyl album disc animation with center spindle hole when playing ("square run fixed to round").
-              - High-performance IndexedDB memory caching for instant 0ms catalog loads.
-              - Fixed Queue Drawer on mobile devices to slide smoothly as a responsive bottom sheet.
-              - Audio seek scrubbing and persistent favorites/liked sync.
-
-            ### 📥 How to Install / Update on your Phone:
-            1. Tap **`Sangeet-Local.apk`** below to download the updated APK.
-            2. When the download completes, tap the notification or open your **Files / Downloads** folder.
-            3. Tap **Install** / **Update**.
-            4. Open **Sangeet Local** and enjoy the new Version 2.0.0 experience!
+            ### 📱 What's New in Version 2.3.0:
+            - **Live Instant Auto-Update**:
+              - Automatically pulls the latest live updates from GitHub directly on app launch without needing to install a new APK every time.
+              - Zero-cache WebView with real-time freshness timestamp.
+              - Automatic smooth fallback to offline bundled assets when internet is disconnected.
+            - **Clean Mobile UI**:
+              - Clean top header: brand logo and search bar with reload icon removed.
+              - Section title strictly set to "Latest Album".
+              - Menu section cleaned up.
+              - New app icon and splash screen emblem.
+              - New hero mood artwork.
+            - **Persistent Upgrades**:
+              - Incremented versionCode to 5 and added persistent signing keystore for seamless in-place APK installations.
           files: Sangeet-Local.apk
           draft: false
           prerelease: false
