@@ -1444,7 +1444,7 @@ class UIController {
                 : "Fresh finds. On repeat all week.");
         let bannerCover = (currentBanner && currentBanner.coverUrl)
             ? (currentBanner.coverUrl.startsWith("/") ? currentBanner.coverUrl.substring(1) : currentBanner.coverUrl)
-            : (spotlight ? this.getSongCoverUrl(spotlight) : "icons/icon-192.png");
+            : "icons/hero-artwork.jpg";
         if (bannerCover && !bannerCover.startsWith("data:") && !bannerCover.startsWith("http") && !bannerCover.startsWith("icons/")) {
             const sep = bannerCover.includes("?") ? "&" : "?";
             bannerCover = `${bannerCover}${sep}_t=${(currentBanner && currentBanner.updatedAt) || Date.now()}`;
@@ -1491,7 +1491,7 @@ class UIController {
                     <p class="hero-mood-desc">${this.escapeHtml(bannerDesc)}</p>
                 </div>
                 <div class="hero-mood-right">
-                    <img src="${bannerCover}" alt="${this.escapeHtml(bannerTitle)}" class="hero-mood-img" onerror="this.onerror=null; this.src='icons/icon-192.png';">
+                    <img src="${bannerCover}" alt="${this.escapeHtml(bannerTitle)}" class="hero-mood-img" onerror="this.onerror=null; this.src='icons/hero-artwork.jpg';">
                     <div class="hero-mood-play-btn" id="btnPlaySpotlight" data-song-id="${playSongId}">
                         <svg viewBox="0 0 24 24" width="22" height="22"><path fill="#ffffff" d="M8 5v14l11-7z"/></svg>
                     </div>
@@ -2798,15 +2798,6 @@ class UIController {
                             </div>
                             <span class="tool-item-arrow">›</span>
                         </button>
-
-                        <button class="menu-tool-item" id="btnMenuOpenConnect">
-                            <div class="tool-item-icon">📱</div>
-                            <div class="tool-item-text">
-                                <span class="tool-item-title">PC & Mobile Wi-Fi Sync</span>
-                                <span class="tool-item-sub">Connect phone to home PC studio over local Wi-Fi</span>
-                            </div>
-                            <span class="tool-item-arrow">›</span>
-                        </button>
                     </div>
                 </div>
 
@@ -2878,9 +2869,6 @@ class UIController {
 
         const btnOpenQueue = document.getElementById("btnMenuOpenQueue");
         if (btnOpenQueue) btnOpenQueue.addEventListener("click", () => this.toggleQueueDrawer());
-
-        const btnOpenConnect = document.getElementById("btnMenuOpenConnect");
-        if (btnOpenConnect) btnOpenConnect.addEventListener("click", () => this.openMobileConnectModal());
 
         this.bindViewEvents([]);
     }

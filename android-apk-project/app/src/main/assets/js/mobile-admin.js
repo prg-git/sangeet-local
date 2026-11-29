@@ -969,7 +969,7 @@
             const title = this.dom.bannerTitleInput ? this.dom.bannerTitleInput.value : "";
             const sub = this.dom.bannerSubtitleInput ? this.dom.bannerSubtitleInput.value : "";
             const bg = this.selectedHeroBgDataUrl || (this.dom.bannerBgUrlInput ? this.dom.bannerBgUrlInput.value : "");
-            const cover = this.selectedHeroCoverDataUrl || (this.dom.heroCoverUrlInput ? this.dom.heroCoverUrlInput.value : "") || "icons/icon-192.png";
+            const cover = this.selectedHeroCoverDataUrl || (this.dom.heroCoverUrlInput ? this.dom.heroCoverUrlInput.value : "") || "icons/hero-artwork.jpg";
             const preset = this.dom.heroStylePresetSelect ? this.dom.heroStylePresetSelect.value : "lime";
 
             if (this.dom.prevBannerTag) this.dom.prevBannerTag.textContent = tag || "MADE FOR YOUR MOOD";

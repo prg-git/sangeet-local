@@ -23,8 +23,8 @@ if (-not (Test-Path $AdsFile)) { Set-Content -Path $AdsFile -Value "[]" -Encodin
 
 # Detect Local Network IPv4 Address
 $LocalIP = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { 
-    $_.InterfaceAlias -notmatch 'Loopback|vEthernet' -and $_.IPAddress -notmatch '^169\.254\.'
-} | Select-Object -First 1).IPAddress
+        $_.InterfaceAlias -notmatch 'Loopback|vEthernet' -and $_.IPAddress -notmatch '^169\.254\.'
+    } | Select-Object -First 1).IPAddress
 
 if (-not $LocalIP) {
     $LocalIP = "192.168.31.41"
@@ -54,13 +54,15 @@ function Parse-JsonString($jsonStr) {
     if (-not $jsonStr -or $jsonStr.Trim() -eq "") { return $null }
     try {
         return (ConvertFrom-Json $jsonStr)
-    } catch {
+    }
+    catch {
         try {
             $serializer = New-Object System.Web.Script.Serialization.JavaScriptSerializer
             $serializer.MaxJsonLength = [int32]::MaxValue
             $dict = $serializer.DeserializeObject($jsonStr)
             return [PSCustomObject]$dict
-        } catch {
+        }
+        catch {
             Write-Host "JSON Parse error: $_" -ForegroundColor Red
             return $null
         }
@@ -74,7 +76,8 @@ function Read-JsonFile($path) {
         $obj = Parse-JsonString $content
         if ($null -eq $obj) { return @() }
         return @($obj)
-    } catch {
+    }
+    catch {
         return @()
     }
 }
@@ -85,7 +88,8 @@ function Read-JsonObject($path) {
         $content = [System.IO.File]::ReadAllText($path, [System.Text.Encoding]::UTF8)
         if (-not $content -or $content.Trim() -eq "") { return $null }
         return (Parse-JsonString $content)
-    } catch {
+    }
+    catch {
         return $null
     }
 }
@@ -94,7 +98,8 @@ function Save-JsonFile($path, $data) {
     try {
         $json = ConvertTo-Json -InputObject @($data) -Depth 10
         [System.IO.File]::WriteAllText($path, $json, [System.Text.Encoding]::UTF8)
-    } catch {
+    }
+    catch {
         Write-Host "Failed to save JSON file $path : $_"
     }
 }
@@ -120,7 +125,8 @@ function Sync-AndroidAssets {
                 Copy-Item -Path (Join-Path $src "*") -Destination $dst -Recurse -Force -ErrorAction SilentlyContinue
             }
         }
-    } catch {
+    }
+    catch {
         Write-Host "Sync-AndroidAssets error: $_" -ForegroundColor Yellow
     }
 }
@@ -150,7 +156,8 @@ function Auto-PublishToGit {
             } -ArgumentList $gitExe, $DocRoot | Out-Null
             Write-Host "[Auto-Sync] Synced APK assets and triggered background push to GitHub." -ForegroundColor Cyan
         }
-    } catch {
+    }
+    catch {
         Write-Host "[Auto-Sync] Error: $_" -ForegroundColor Yellow
     }
 }
@@ -179,7 +186,8 @@ function Sync-MusicFolder {
 
         if ($existingUrls.ContainsKey($audioUrl)) {
             $newList.Add($existingUrls[$audioUrl])
-        } else {
+        }
+        else {
             # Extract clean title from filename
             $cleanTitle = [System.IO.Path]::GetFileNameWithoutExtension($file.Name).Replace("_", " ")
             $songId = "song_" + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() + "_" + (Get-Random -Minimum 100 -Maximum 999)
@@ -193,30 +201,32 @@ function Sync-MusicFolder {
             if ($cleanTitle -match '(?i)koch|rajbongshi|rajbanshi|kamtapur|kamatapur|bhawaiya|goalpariya|baniya|mahut|bhromora|mayna') {
                 $detectedGenre = "Koch Rajbongshi"
                 $detectedArtist = "Koch Rajbongshi Artist"
-            } elseif ($cleanTitle -match '(?i)bodo|borok|mech|bathou|gwsw|simang|mwjang|angnw|onayao|bwisagu|bagurumba|sifung|kham') {
+            }
+            elseif ($cleanTitle -match '(?i)bodo|borok|mech|bathou|gwsw|simang|mwjang|angnw|onayao|bwisagu|bagurumba|sifung|kham') {
                 $detectedGenre = "Bodo"
                 $detectedArtist = "Bodo Artist"
-            } elseif ($cleanTitle -match '(?i)assamese|asomiya|axomiya' -or $cleanTitle -match '[\u0980-\u09FF]') {
+            }
+            elseif ($cleanTitle -match '(?i)assamese|asomiya|axomiya' -or $cleanTitle -match '[\u0980-\u09FF]') {
                 $detectedGenre = "Assamese"
                 $detectedArtist = "Assamese Artist"
             }
 
             $newSong = [PSCustomObject]@{
-                id = $songId
-                title = $cleanTitle
-                artist = $detectedArtist
-                album = "PC Uploads"
-                genre = $detectedGenre
-                year = "2024"
-                duration = $estDur
-                audioUrl = $audioUrl
-                coverUrl = $null
-                fileSize = $file.Length
-                format = "audio/" + $file.Extension.TrimStart(".")
+                id        = $songId
+                title     = $cleanTitle
+                artist    = $detectedArtist
+                album     = "PC Uploads"
+                genre     = $detectedGenre
+                year      = "2024"
+                duration  = $estDur
+                audioUrl  = $audioUrl
+                coverUrl  = $null
+                fileSize  = $file.Length
+                format    = "audio/" + $file.Extension.TrimStart(".")
                 dateAdded = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
-                isLiked = $false
+                isLiked   = $false
                 playCount = 0
-                lyrics = ""
+                lyrics    = ""
             }
             $newList.Add($newSong)
             Write-Host "Auto-indexed music file: $($file.Name)" -ForegroundColor Green
@@ -241,7 +251,8 @@ $null = Sync-MusicFolder -musicDir $MusicDir -libraryFile $LibraryFile
 try {
     $Listener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Any, $Port)
     $Listener.Start()
-} catch {
+}
+catch {
     $Port = 8081
     $Listener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Any, $Port)
     $Listener.Start()
@@ -279,12 +290,13 @@ while ($true) {
                 $CRLFCount++
                 if ($HeaderBytes.Count -ge 4) {
                     $cnt = $HeaderBytes.Count
-                    if ($HeaderBytes[$cnt-4] -eq 13 -and $HeaderBytes[$cnt-3] -eq 10 -and 
-                        $HeaderBytes[$cnt-2] -eq 13 -and $HeaderBytes[$cnt-1] -eq 10) {
+                    if ($HeaderBytes[$cnt - 4] -eq 13 -and $HeaderBytes[$cnt - 3] -eq 10 -and 
+                        $HeaderBytes[$cnt - 2] -eq 13 -and $HeaderBytes[$cnt - 1] -eq 10) {
                         break
                     }
                 }
-            } else {
+            }
+            else {
                 $CRLFCount = 0
             }
         }
@@ -395,9 +407,11 @@ while ($true) {
 
             $rawFilename = if ($Headers.ContainsKey("x-file-name")) {
                 [System.Uri]::UnescapeDataString($Headers["x-file-name"])
-            } elseif ($Headers.ContainsKey("x-filename")) {
+            }
+            elseif ($Headers.ContainsKey("x-filename")) {
                 [System.Uri]::UnescapeDataString($Headers["x-filename"])
-            } else {
+            }
+            else {
                 "track.mp3"
             }
             $ext = [System.IO.Path]::GetExtension($rawFilename)
@@ -439,28 +453,29 @@ while ($true) {
                     if (-not (Test-Path $androidCoversDir)) { New-Item -ItemType Directory -Path $androidCoversDir -Force | Out-Null }
                     try { [System.IO.File]::Copy($coverFilePath, (Join-Path $androidCoversDir $coverFilename), $true) } catch {}
                     Write-Host "Saved upload cover art: $coverFilename" -ForegroundColor Green
-                } catch {
+                }
+                catch {
                     Write-Host "Failed to save upload cover art: $_" -ForegroundColor Red
                 }
             }
 
             $encodedAudioUrl = "/music/" + [System.Uri]::EscapeDataString($savedFilename)
             $songRecord = [PSCustomObject]@{
-                id = $songId
-                title = $title
-                artist = $artist
-                album = $album
-                genre = $genre
-                year = $year
-                duration = $duration
-                audioUrl = $encodedAudioUrl
-                coverUrl = $coverUrl
-                fileSize = $rawBody.Length
-                format = "audio/" + $ext.TrimStart(".")
+                id        = $songId
+                title     = $title
+                artist    = $artist
+                album     = $album
+                genre     = $genre
+                year      = $year
+                duration  = $duration
+                audioUrl  = $encodedAudioUrl
+                coverUrl  = $coverUrl
+                fileSize  = $rawBody.Length
+                format    = "audio/" + $ext.TrimStart(".")
                 dateAdded = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
-                isLiked = $false
+                isLiked   = $false
                 playCount = 0
-                lyrics = $lyrics
+                lyrics    = $lyrics
             }
 
             $existing = @(Read-JsonFile $LibraryFile)
@@ -563,7 +578,8 @@ while ($true) {
                             $s.coverUrl = $null
                             $s | Add-Member -NotePropertyName "updatedAt" -NotePropertyValue ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()) -Force
                             Write-Host "Removed cover art for song: $($s.title)" -ForegroundColor Yellow
-                        } elseif ($updateData.coverBase64) {
+                        }
+                        elseif ($updateData.coverBase64) {
                             try {
                                 $cleanB64 = ($updateData.coverBase64 -replace '^data:image\/[^;]+;base64,', '').Trim() -replace '\s', ''
                                 $coverBytes = [System.Convert]::FromBase64String($cleanB64)
@@ -582,10 +598,12 @@ while ($true) {
                                 $s.coverUrl = "/music/covers/$coverFilename"
                                 $s | Add-Member -NotePropertyName "updatedAt" -NotePropertyValue $timestamp -Force
                                 Write-Host "Updated cover art for song: $($s.title) -> $coverFilename" -ForegroundColor Green
-                            } catch {
+                            }
+                            catch {
                                 Write-Host "Failed to save cover art: $_" -ForegroundColor Red
                             }
-                        } elseif ($updateData.coverUrl -ne $null) {
+                        }
+                        elseif ($updateData.coverUrl -ne $null) {
                             $s.coverUrl = $updateData.coverUrl
                             $s | Add-Member -NotePropertyName "updatedAt" -NotePropertyValue ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()) -Force
                         }
@@ -615,10 +633,10 @@ while ($true) {
             $banners = Read-JsonObject $BannersFile
             if (-not $banners) {
                 $banners = @{
-                    all = @{ title = "Sangeet Local"; subtitle = "Regional Hits"; tag = "🎵 Sangeet Local"; coverUrl = ""; bgUrl = ""; songId = "" }
+                    all             = @{ title = "Sangeet Local"; subtitle = "Regional Hits"; tag = "🎵 Sangeet Local"; coverUrl = ""; bgUrl = ""; songId = "" }
                     koch_rajbongshi = @{ title = "Koch Rajbongshi Melodies"; subtitle = "Traditional Songs"; tag = "🎵 Koch Rajbongshi"; coverUrl = ""; bgUrl = ""; songId = "" }
-                    assamese = @{ title = "Assamese Superhits"; subtitle = "Classic & Modern Hits"; tag = "🎵 Assamese"; coverUrl = ""; bgUrl = ""; songId = "" }
-                    bodo = @{ title = "Bodo Regional Beats"; subtitle = "Regional Beats"; tag = "🎵 Bodo"; coverUrl = ""; bgUrl = ""; songId = "" }
+                    assamese        = @{ title = "Assamese Superhits"; subtitle = "Classic & Modern Hits"; tag = "🎵 Assamese"; coverUrl = ""; bgUrl = ""; songId = "" }
+                    bodo            = @{ title = "Bodo Regional Beats"; subtitle = "Regional Beats"; tag = "🎵 Bodo"; coverUrl = ""; bgUrl = ""; songId = "" }
                 }
             }
             & $SendJson "200 OK" @{ banners = $banners }
@@ -639,7 +657,8 @@ while ($true) {
             # Artwork cover image
             if ($payload.removeCover -eq $true) {
                 $coverUrl = ""
-            } elseif ($payload.coverBase64) {
+            }
+            elseif ($payload.coverBase64) {
                 try {
                     $cleanB64 = ($payload.coverBase64 -replace '^data:image\/[^;]+;base64,', '').Trim() -replace '\s', ''
                     $coverBytes = [System.Convert]::FromBase64String($cleanB64)
@@ -649,7 +668,8 @@ while ($true) {
                     [System.IO.File]::WriteAllBytes($coverFilePath, $coverBytes)
                     $coverUrl = "/music/covers/$coverFilename"
                     Write-Host "Saved banner cover for ${lang}: $coverFilename" -ForegroundColor Green
-                } catch {
+                }
+                catch {
                     Write-Host "Failed to save banner cover: $_" -ForegroundColor Red
                 }
             }
@@ -657,7 +677,8 @@ while ($true) {
             # Background wallpaper image
             if ($payload.removeBg -eq $true) {
                 $bgUrl = ""
-            } elseif ($payload.bgBase64) {
+            }
+            elseif ($payload.bgBase64) {
                 try {
                     $cleanBgB64 = ($payload.bgBase64 -replace '^data:image\/[^;]+;base64,', '').Trim() -replace '\s', ''
                     $bgBytes = [System.Convert]::FromBase64String($cleanBgB64)
@@ -667,7 +688,8 @@ while ($true) {
                     [System.IO.File]::WriteAllBytes($bgFilePath, $bgBytes)
                     $bgUrl = "/music/covers/$bgFilename"
                     Write-Host "Saved banner background for ${lang}: $bgFilename" -ForegroundColor Green
-                } catch {
+                }
+                catch {
                     Write-Host "Failed to save banner background: $_" -ForegroundColor Red
                 }
             }
@@ -676,16 +698,16 @@ while ($true) {
             if (-not $currentBanners) { $currentBanners = [PSCustomObject]@{} }
 
             $bannerObj = [PSCustomObject]@{
-                title = if ($payload.title) { $payload.title } else { "Sangeet Local" }
-                subtitle = if ($payload.subtitle) { $payload.subtitle } else { "" }
-                tag = if ($payload.tag) { $payload.tag } else { "🎵 Sangeet Local" }
-                greeting = if ($payload.greeting) { $payload.greeting } else { "WELCOME" }
-                headline = if ($payload.headline) { $payload.headline } else { "Refresh with Us" }
+                title       = if ($payload.title) { $payload.title } else { "Sangeet Local" }
+                subtitle    = if ($payload.subtitle) { $payload.subtitle } else { "" }
+                tag         = if ($payload.tag) { $payload.tag } else { "🎵 Sangeet Local" }
+                greeting    = if ($payload.greeting) { $payload.greeting } else { "WELCOME" }
+                headline    = if ($payload.headline) { $payload.headline } else { "Refresh with Us" }
                 stylePreset = if ($payload.stylePreset) { $payload.stylePreset } else { "lime" }
-                coverUrl = $coverUrl
-                bgUrl = $bgUrl
-                songId = if ($payload.songId) { $payload.songId } else { "" }
-                updatedAt = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+                coverUrl    = $coverUrl
+                bgUrl       = $bgUrl
+                songId      = if ($payload.songId) { $payload.songId } else { "" }
+                updatedAt   = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
             }
 
             $currentBanners | Add-Member -NotePropertyName $lang -NotePropertyValue $bannerObj -Force
@@ -718,7 +740,8 @@ while ($true) {
             $currentAds = @(Read-JsonFile $AdsFile)
             if ($payload.ads) {
                 $currentAds = @($payload.ads)
-            } elseif ($payload.ad) {
+            }
+            elseif ($payload.ad) {
                 $newAd = $payload.ad
                 if ($newAd.imageBase64) {
                     try {
@@ -730,7 +753,8 @@ while ($true) {
                         [System.IO.File]::WriteAllBytes($adFilePath, $adBytes)
                         $newAd | Add-Member -NotePropertyName "imageUrl" -NotePropertyValue "/music/covers/$adFilename" -Force
                         $newAd.PSObject.Properties.Remove("imageBase64")
-                    } catch {
+                    }
+                    catch {
                         Write-Host "Failed to save ad image: $_" -ForegroundColor Red
                     }
                 }
@@ -744,13 +768,15 @@ while ($true) {
                 }
                 if ($foundIdx -ge 0) {
                     $currentAds[$foundIdx] = $newAd
-                } else {
+                }
+                else {
                     if (-not $newAd.id) {
                         $newAd | Add-Member -NotePropertyName "id" -NotePropertyValue ("ad_" + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()) -Force
                     }
                     $currentAds += $newAd
                 }
-            } elseif ($payload.deleteId) {
+            }
+            elseif ($payload.deleteId) {
                 $currentAds = @($currentAds | Where-Object { $_.id -ne $payload.deleteId })
             }
 
@@ -804,7 +830,8 @@ while ($true) {
                     message = "Successfully published to GitHub Pages! Changes will reflect live on https://prg-git.github.io/sangeet-local/ in ~1 minute."
                     details = $pushOutput
                 }
-            } catch {
+            }
+            catch {
                 Write-Host "Publish error: $_" -ForegroundColor Red
                 & $SendJson "500 Internal Server Error" @{ success = $false; message = $_.Exception.Message }
             }
@@ -815,10 +842,10 @@ while ($true) {
         # 10. GET /api/info (Network URLs for PC & Mobile View App)
         if ($Method -eq "GET" -and $Path -eq "/api/info") {
             & $SendJson "200 OK" @{
-                serverOnline = $true
-                port = $Port
-                localIp = $LocalIP
-                mobileWifiUrl = "http://${LocalIP}:${Port}"
+                serverOnline    = $true
+                port            = $Port
+                localIp         = $LocalIP
+                mobileWifiUrl   = "http://${LocalIP}:${Port}"
                 mobileGithubUrl = "https://prg-git.github.io/sangeet-local/"
             }
             $Client.Close()
@@ -867,7 +894,8 @@ while ($true) {
                 $Writer.Flush()
 
                 $Stream.Write($FileBytes, [int]$Start, [int]$Length)
-            } else {
+            }
+            else {
                 $Writer.WriteLine("HTTP/1.1 200 OK")
                 $Writer.WriteLine("Content-Type: $ContentType")
                 $Writer.WriteLine("Content-Length: $TotalLength")
@@ -885,7 +913,8 @@ while ($true) {
                 }
             }
             $Stream.Flush()
-        } else {
+        }
+        else {
             $Writer = New-Object System.IO.StreamWriter($Stream, [System.Text.Encoding]::ASCII)
             $NotFound = [System.Text.Encoding]::UTF8.GetBytes("404 Not Found")
             $Writer.WriteLine("HTTP/1.1 404 Not Found")
@@ -899,7 +928,8 @@ while ($true) {
         }
 
         $Client.Close()
-    } catch {
+    }
+    catch {
         # Continue on client abort
     }
 }
