@@ -603,6 +603,29 @@ while ($true) {
                                 Write-Host "Failed to save cover art: $_" -ForegroundColor Red
                             }
                         }
+                        elseif ($updateData.coverUrl -and $updateData.coverUrl.StartsWith("data:image")) {
+                            try {
+                                $cleanB64 = ($updateData.coverUrl -replace '^data:image\/[^;]+;base64,', '').Trim() -replace '\s', ''
+                                $coverBytes = [System.Convert]::FromBase64String($cleanB64)
+
+                                if ($s.coverUrl -and $s.coverUrl.StartsWith("/music/covers/")) {
+                                    $oldCoverPath = Join-Path $DocRoot ($s.coverUrl.TrimStart("/").Replace('/', '\'))
+                                    if (Test-Path $oldCoverPath) { Remove-Item -Path $oldCoverPath -Force -ErrorAction SilentlyContinue }
+                                }
+
+                                if (-not (Test-Path $CoversDir)) { New-Item -ItemType Directory -Path $CoversDir -Force | Out-Null }
+                                $timestamp = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+                                $coverFilename = "$($s.id)_cover_$timestamp.jpg"
+                                $coverFilePath = Join-Path $CoversDir $coverFilename
+                                [System.IO.File]::WriteAllBytes($coverFilePath, $coverBytes)
+                                $s.coverUrl = "/music/covers/$coverFilename"
+                                $s | Add-Member -NotePropertyName "updatedAt" -NotePropertyValue $timestamp -Force
+                                Write-Host "Saved data-url cover art for: $($s.title) -> $coverFilename" -ForegroundColor Green
+                            }
+                            catch {
+                                Write-Host "Failed to save cover art: $_" -ForegroundColor Red
+                            }
+                        }
                         elseif ($updateData.coverUrl -ne $null) {
                             $s.coverUrl = $updateData.coverUrl
                             $s | Add-Member -NotePropertyName "updatedAt" -NotePropertyValue ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()) -Force
@@ -612,6 +635,65 @@ while ($true) {
                         break
                     }
                 }
+
+                # If song not found in library, insert as new song!
+                if (-not $updatedSong) {
+                    $newCoverUrl = ""
+                    if ($updateData.coverBase64) {
+                        try {
+                            $cleanB64 = ($updateData.coverBase64 -replace '^data:image\/[^;]+;base64,', '').Trim() -replace '\s', ''
+                            $coverBytes = [System.Convert]::FromBase64String($cleanB64)
+                            if (-not (Test-Path $CoversDir)) { New-Item -ItemType Directory -Path $CoversDir -Force | Out-Null }
+                            $timestamp = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+                            $coverFilename = "$($updateData.id)_cover_$timestamp.jpg"
+                            $coverFilePath = Join-Path $CoversDir $coverFilename
+                            [System.IO.File]::WriteAllBytes($coverFilePath, $coverBytes)
+                            $newCoverUrl = "/music/covers/$coverFilename"
+                        }
+                        catch {
+                            Write-Host "Failed to save new song cover: $_" -ForegroundColor Red
+                        }
+                    }
+                    elseif ($updateData.coverUrl -and $updateData.coverUrl.StartsWith("data:image")) {
+                        try {
+                            $cleanB64 = ($updateData.coverUrl -replace '^data:image\/[^;]+;base64,', '').Trim() -replace '\s', ''
+                            $coverBytes = [System.Convert]::FromBase64String($cleanB64)
+                            if (-not (Test-Path $CoversDir)) { New-Item -ItemType Directory -Path $CoversDir -Force | Out-Null }
+                            $timestamp = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+                            $coverFilename = "$($updateData.id)_cover_$timestamp.jpg"
+                            $coverFilePath = Join-Path $CoversDir $coverFilename
+                            [System.IO.File]::WriteAllBytes($coverFilePath, $coverBytes)
+                            $newCoverUrl = "/music/covers/$coverFilename"
+                        }
+                        catch {
+                            Write-Host "Failed to save new song cover URL: $_" -ForegroundColor Red
+                        }
+                    }
+                    elseif ($updateData.coverUrl) {
+                        $newCoverUrl = $updateData.coverUrl
+                    }
+
+                    $newSong = [PSCustomObject]@{
+                        id        = [string]$updateData.id
+                        title     = if ($updateData.title) { [string]$updateData.title } else { "Untitled Track" }
+                        artist    = if ($updateData.artist) { [string]$updateData.artist } else { "Unknown Artist" }
+                        album     = if ($updateData.album) { [string]$updateData.album } else { "Single" }
+                        genre     = if ($updateData.genre) { [string]$updateData.genre } else { "For you" }
+                        year      = if ($updateData.year) { [string]$updateData.year } else { "2024" }
+                        duration  = if ($updateData.duration) { [double]$updateData.duration } else { 0 }
+                        audioUrl  = if ($updateData.audioUrl) { [string]$updateData.audioUrl } else { "" }
+                        coverUrl  = $newCoverUrl
+                        lyrics    = if ($updateData.lyrics) { [string]$updateData.lyrics } else { "" }
+                        isLiked   = $false
+                        playCount = 0
+                        dateAdded = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+                        updatedAt = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+                    }
+                    $songs = @($newSong) + $songs
+                    $updatedSong = $newSong
+                    Write-Host "Added new song to library: $($newSong.title) ($($newSong.id))" -ForegroundColor Green
+                }
+
                 Save-JsonFile $LibraryFile $songs
                 Auto-PublishToGit
             }

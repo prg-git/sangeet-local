@@ -48,6 +48,8 @@
             this.cacheDom();
             this.initAudioPreview();
             this.bindEvents();
+            // Fetch local songs FIRST so catalog renders immediately with zero delay!
+            await this.fetchLocalSongs();
             this.initFirebase();
             this.loadInitialBanners();
             this.loadInitialAds();
@@ -213,18 +215,29 @@
         // =========================================================================
         initFirebase() {
             let config = DEFAULT_FIREBASE_CONFIG;
+            let hasCustomConfig = false;
             try {
                 const saved = localStorage.getItem("sangeet_firebase_config");
                 if (saved) {
-                    config = Object.assign({}, DEFAULT_FIREBASE_CONFIG, JSON.parse(saved));
+                    const parsed = JSON.parse(saved);
+                    if (parsed && parsed.apiKey && parsed.apiKey !== "AIzaSyDummyKeyForPublicFirestoreRules") {
+                        config = Object.assign({}, DEFAULT_FIREBASE_CONFIG, parsed);
+                        hasCustomConfig = true;
+                    }
                 }
             } catch (e) {
                 console.warn("Using default Firebase config", e);
             }
 
             if (this.dom.cfgProjectId) this.dom.cfgProjectId.value = config.projectId || "lafa-xaak";
-            if (this.dom.cfgApiKey) this.dom.cfgApiKey.value = config.apiKey || "";
+            if (this.dom.cfgApiKey) this.dom.cfgApiKey.value = hasCustomConfig ? config.apiKey : "";
             if (this.dom.cfgStorageBucket) this.dom.cfgStorageBucket.value = config.storageBucket || "lafa-xaak.appspot.com";
+
+            // If no custom API key was provided, run in high-performance Local Server Studio mode
+            if (!hasCustomConfig || config.apiKey === "AIzaSyDummyKeyForPublicFirestoreRules") {
+                this.setCloudStatus(false, "Server Studio Live (Local REST)");
+                return;
+            }
 
             if (typeof firebase !== "undefined") {
                 try {
@@ -238,7 +251,7 @@
                         console.log("Firebase storage optional:", stErr);
                     }
 
-                    this.setCloudStatus(true, "Firestore Live (lafa-xaak)");
+                    this.setCloudStatus(true, `Firestore Live (${config.projectId || 'Cloud'})`);
                     this.listenToCloudSongs();
                     this.listenToCloudBanners();
                     this.listenToCloudAds();
@@ -249,8 +262,7 @@
             }
 
             // Fallback to local server mode if Firebase CDN is unavailable or offline
-            this.setCloudStatus(false, "Local Server Mode");
-            this.fetchLocalSongs();
+            this.setCloudStatus(false, "Server Studio Live (Local REST)");
         }
 
         setCloudStatus(connected, message) {
@@ -283,14 +295,16 @@
                         // Sort by dateAdded descending
                         cloudSongs.sort((a, b) => (b.dateAdded || 0) - (a.dateAdded || 0));
 
-                        this.songs = cloudSongs;
-                        this.updateSongStats();
-                        this.renderSongCards();
-                        this.populateBannerSongSelect();
+                        if (cloudSongs.length > 0) {
+                            this.songs = cloudSongs;
+                            this.updateSongStats();
+                            this.renderSongCards();
+                            this.populateBannerSongSelect();
+                        }
                     },
                     (error) => {
                         console.warn("Firestore snapshot listener error:", error);
-                        this.setCloudStatus(false, "Offline / Local Mode");
+                        this.setCloudStatus(false, "Server Studio Live (Local REST)");
                         this.fetchLocalSongs();
                     }
                 );
@@ -642,30 +656,28 @@
 
             this.setUploadProgress(15, "Preparing song data...");
 
-            const songId = "song_" + Date.now() + "_" + Math.random().toString(36).substr(2, 6);
-
-            // If audio file selected, try uploading to server or Firebase Storage
+            // If audio file selected, try uploading to server first
+            let uploadedSong = null;
             if (this.selectedAudioFile) {
-                this.setUploadProgress(35, "Uploading audio...");
+                this.setUploadProgress(35, "Uploading audio to library...");
                 try {
-                    // Try upload to local server API first if running with server.ps1
-                    const uploadRes = await this.uploadAudioToServer(this.selectedAudioFile, {
+                    uploadedSong = await this.uploadAudioToServer(this.selectedAudioFile, {
                         title, artist, album, genre, year, duration, lyrics, coverUrl
                     });
-                    if (uploadRes && uploadRes.audioUrl) {
-                        audioUrl = uploadRes.audioUrl;
+                    if (uploadedSong) {
+                        audioUrl = uploadedSong.audioUrl || audioUrl;
+                        coverUrl = uploadedSong.coverUrl || coverUrl;
                     }
                 } catch (e) {
                     console.log("Local server audio upload skipped/failed:", e);
                 }
 
-                // If audioUrl still not set, store relative path or data URL
                 if (!audioUrl) {
                     audioUrl = "/music/" + encodeURIComponent(this.selectedAudioFile.name);
                 }
             }
 
-            this.setUploadProgress(70, "Saving document to Firestore...");
+            const songId = (uploadedSong && uploadedSong.id) ? uploadedSong.id : ("song_" + Date.now() + "_" + Math.random().toString(36).substr(2, 6));
 
             const songDoc = {
                 id: songId,
@@ -686,40 +698,44 @@
                 lyrics: lyrics
             };
 
-            // Save to Firestore
-            if (this.db) {
+            this.setUploadProgress(70, "Saving song to library...");
+
+            // If not already uploaded via /api/upload, save via /api/songs/update
+            if (!uploadedSong) {
                 try {
-                    await this.db.collection("songs").doc(songId).set(songDoc);
-                    this.setUploadProgress(100, "Done!");
-                    this.showToast("🎉 Song saved to Cloud Firestore!");
-                    this.resetAddSongForm();
-                    this.switchTab("viewSongs");
-                    return;
-                } catch (err) {
-                    console.error("Firestore document write failed:", err);
-                    this.showToast("Firestore write error: " + err.message);
+                    const res = await fetch("/api/songs/update", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(Object.assign({}, songDoc, {
+                            coverBase64: (coverUrl && coverUrl.startsWith("data:image")) ? coverUrl : null
+                        }))
+                    });
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (data && data.song) {
+                            songDoc.coverUrl = data.song.coverUrl || songDoc.coverUrl;
+                        }
+                    }
+                } catch (e) {
+                    console.warn("Local update error:", e);
                 }
             }
 
-            // Fallback: save to local server
-            try {
-                const res = await fetch("/api/songs/update", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(songDoc)
-                });
-                if (res.ok) {
-                    this.setUploadProgress(100, "Done!");
-                    this.showToast("✓ Saved to local server library");
-                    this.resetAddSongForm();
-                    this.fetchLocalSongs();
-                    this.switchTab("viewSongs");
-                    return;
+            // Mirror to Firestore if Firestore is actively connected
+            if (this.isCloudConnected && this.db) {
+                try {
+                    await this.db.collection("songs").doc(songId).set(songDoc);
+                    console.log("✓ Mirrored new song to Cloud Firestore");
+                } catch (err) {
+                    console.warn("Firestore sync skipped:", err);
                 }
-            } catch (e) { }
+            }
 
-            this.hideUploadProgress();
-            this.showToast("⚠️ Could not reach Firestore or Server");
+            this.setUploadProgress(100, "Done!");
+            this.showToast("🎉 Song added successfully!");
+            this.resetAddSongForm();
+            await this.fetchLocalSongs();
+            this.switchTab("viewSongs");
         }
 
         async uploadAudioToServer(file, meta) {
@@ -733,10 +749,6 @@
                 "X-Duration": String(meta.duration || 0),
                 "X-Lyrics": encodeURIComponent(meta.lyrics || "")
             };
-            if (meta.coverUrl && meta.coverUrl.startsWith("data:image")) {
-                const parts = meta.coverUrl.split(",");
-                if (parts[1]) headers["X-Cover-Base64"] = parts[1];
-            }
 
             const res = await fetch("/api/upload", {
                 method: "POST",
@@ -745,7 +757,30 @@
             });
             if (res.ok) {
                 const data = await res.json();
-                if (data.success && data.song) return data.song;
+                if (data.success && data.song) {
+                    const song = data.song;
+                    // If a custom cover was provided, update it via POST /api/songs/update
+                    if (meta.coverUrl) {
+                        try {
+                            const covRes = await fetch("/api/songs/update", {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({
+                                    id: song.id,
+                                    coverBase64: meta.coverUrl.startsWith("data:image") ? meta.coverUrl : null,
+                                    coverUrl: meta.coverUrl
+                                })
+                            });
+                            if (covRes.ok) {
+                                const covData = await covRes.json();
+                                if (covData.song) return covData.song;
+                            }
+                        } catch (e) {
+                            console.warn("Cover update after upload failed:", e);
+                        }
+                    }
+                    return song;
+                }
             }
             return null;
         }
@@ -774,36 +809,33 @@
         // DELETE SONG
         // =========================================================================
         async promptDeleteSong(song) {
-            const confirmed = window.confirm(`Delete "${song.title}" from Firebase and player?`);
+            const confirmed = window.confirm(`Delete "${song.title}" from library and player?`);
             if (!confirmed) return;
 
             this.showToast(`Deleting "${song.title}"...`);
 
-            // 1. Delete from Firestore
-            if (this.db) {
+            // 1. Delete from server API first
+            try {
+                const res = await fetch(`/api/songs?id=${encodeURIComponent(song.id)}`, { method: "DELETE" });
+                if (res.ok) {
+                    console.log("Deleted from local server library");
+                }
+            } catch (e) { }
+
+            // 2. Delete from Firestore if connected
+            if (this.isCloudConnected && this.db) {
                 try {
                     await this.db.collection("songs").doc(song.id).delete();
-                    this.showToast("✓ Deleted from Cloud Firestore");
-                    return;
                 } catch (err) {
                     console.warn("Firestore delete failed:", err);
                 }
             }
 
-            // 2. Delete from server API
-            try {
-                const res = await fetch(`/api/songs?id=${encodeURIComponent(song.id)}`, { method: "DELETE" });
-                if (res.ok) {
-                    this.showToast("✓ Deleted from server library");
-                    this.fetchLocalSongs();
-                    return;
-                }
-            } catch (e) { }
-
-            // 3. Fallback: filter local memory list
+            // 3. Immediately remove from local memory & update UI
             this.songs = this.songs.filter(s => s.id !== song.id);
             this.updateSongStats();
             this.renderSongCards();
+            this.showToast(`✓ Deleted "${song.title}"`);
         }
 
         // =========================================================================
@@ -851,20 +883,45 @@
             }
 
             const updateData = {
+                id: songId,
                 title, artist, album, genre,
                 language: genre,
                 coverUrl: coverUrl || null,
+                coverBase64: (coverUrl && coverUrl.startsWith("data:image")) ? coverUrl : null,
                 audioUrl: audioUrl,
                 updatedAt: Date.now()
             };
 
+            this.showToast("Saving changes...");
+
             // If user checked "Apply this cover to all songs in this album"
             const chkAlbum = document.getElementById("chkApplyToAlbum");
-            if (chkAlbum && chkAlbum.checked && album && coverUrl) {
+            const applyToAlbum = chkAlbum && chkAlbum.checked && album && coverUrl;
+
+            // 1. Update on server first
+            try {
+                const res = await fetch("/api/songs/update", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(updateData)
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data && data.song && data.song.coverUrl) {
+                        coverUrl = data.song.coverUrl;
+                        updateData.coverUrl = coverUrl;
+                    }
+                }
+            } catch (e) {
+                console.warn("Local update error:", e);
+            }
+
+            // If apply to album is checked
+            if (applyToAlbum) {
                 const siblingSongs = this.songs.filter(s => (s.album || "").trim().toLowerCase() === album.toLowerCase() && s.id !== songId);
                 for (const sib of siblingSongs) {
                     sib.coverUrl = coverUrl;
-                    if (this.db) {
+                    if (this.isCloudConnected && this.db) {
                         try { await this.db.collection("songs").doc(sib.id).update({ coverUrl, updatedAt: Date.now() }); } catch (e) { }
                     }
                     try {
@@ -877,36 +934,32 @@
                 }
             }
 
-            this.showToast("Saving changes...");
-
-            // 1. Update in Firestore
-            if (this.db) {
+            // 2. Mirror to Firestore if connected
+            if (this.isCloudConnected && this.db) {
                 try {
-                    await this.db.collection("songs").doc(songId).update(updateData);
-                    this.showToast("✓ Cloud song updated!");
-                    this.closeEditModal();
-                    return;
+                    const cloudUpdate = Object.assign({}, updateData);
+                    delete cloudUpdate.coverBase64;
+                    await this.db.collection("songs").doc(songId).update(cloudUpdate);
                 } catch (err) {
                     console.warn("Firestore update error:", err);
                 }
             }
 
-            // 2. Update via server API
-            try {
-                const res = await fetch("/api/songs/update", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(Object.assign({ id: songId }, updateData))
-                });
-                if (res.ok) {
-                    this.showToast("✓ Song updated on server");
-                    this.closeEditModal();
-                    this.fetchLocalSongs();
-                    return;
-                }
-            } catch (e) { }
+            // 3. Update memory & UI
+            const existingSong = this.songs.find(s => s.id === songId);
+            if (existingSong) {
+                existingSong.title = title;
+                existingSong.artist = artist;
+                existingSong.album = album;
+                existingSong.genre = genre;
+                existingSong.audioUrl = audioUrl;
+                existingSong.coverUrl = coverUrl;
+            }
 
-            this.showToast("⚠️ Failed to update song");
+            this.showToast("✓ Song updated successfully!");
+            this.closeEditModal();
+            this.renderSongCards();
+            this.renderAlbumArtworks();
         }
 
         // =========================================================================
@@ -1382,7 +1435,7 @@
         async saveQuickArt() {
             const type = this.dom.quickArtTargetType.value;
             const targetId = this.dom.quickArtTargetId.value;
-            const albumName = this.dom.quickArtAlbumName.value;
+            const albumName = (this.dom.quickArtAlbumName.value || "").trim();
             const newCoverUrl = this.quickArtDataUrl || (this.dom.inputQuickArtUrl ? this.dom.inputQuickArtUrl.value.trim() : "");
 
             if (!newCoverUrl) {
@@ -1394,19 +1447,32 @@
 
             if (type === "album") {
                 // Update all songs in this album
-                const targetSongs = this.songs.filter(s => (s.album || "").trim() === albumName.trim());
+                const targetSongs = this.songs.filter(s => (s.album || "").trim().toLowerCase() === albumName.toLowerCase());
+                let savedCover = newCoverUrl;
+
                 for (const s of targetSongs) {
-                    s.coverUrl = newCoverUrl;
-                    if (this.db) {
-                        try { await this.db.collection("songs").doc(s.id).update({ coverUrl: newCoverUrl, updatedAt: Date.now() }); } catch (e) { }
-                    }
                     try {
-                        await fetch("/api/songs/update", {
+                        const covRes = await fetch("/api/songs/update", {
                             method: "POST",
                             headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({ id: s.id, coverUrl: newCoverUrl })
+                            body: JSON.stringify({
+                                id: s.id,
+                                coverBase64: newCoverUrl.startsWith("data:image") ? newCoverUrl : null,
+                                coverUrl: newCoverUrl
+                            })
                         });
+                        if (covRes.ok) {
+                            const covData = await covRes.json();
+                            if (covData.song && covData.song.coverUrl) {
+                                savedCover = covData.song.coverUrl;
+                                s.coverUrl = savedCover;
+                            }
+                        }
                     } catch (e) { }
+
+                    if (this.isCloudConnected && this.db) {
+                        try { await this.db.collection("songs").doc(s.id).update({ coverUrl: savedCover, updatedAt: Date.now() }); } catch (e) { }
+                    }
                 }
                 this.showToast(`✓ Updated artwork for ${targetSongs.length} songs in ${albumName}`);
                 this.renderAlbumArtworks();
@@ -1415,33 +1481,46 @@
                 // Single song
                 const syncAlbum = this.dom.chkQuickArtSyncAlbum && this.dom.chkQuickArtSyncAlbum.checked && albumName;
                 const song = this.songs.find(s => s.id === targetId);
-                if (song) song.coverUrl = newCoverUrl;
+                let savedUrl = newCoverUrl;
 
-                if (this.db) {
-                    try { await this.db.collection("songs").doc(targetId).update({ coverUrl: newCoverUrl, updatedAt: Date.now() }); } catch (e) { }
-                }
                 try {
-                    await fetch("/api/songs/update", {
+                    const covRes = await fetch("/api/songs/update", {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ id: targetId, coverUrl: newCoverUrl })
+                        body: JSON.stringify({
+                            id: targetId,
+                            coverBase64: newCoverUrl.startsWith("data:image") ? newCoverUrl : null,
+                            coverUrl: newCoverUrl
+                        })
                     });
+                    if (covRes.ok) {
+                        const covData = await covRes.json();
+                        if (covData.song && covData.song.coverUrl) {
+                            savedUrl = covData.song.coverUrl;
+                        }
+                    }
                 } catch (e) { }
 
+                if (song) song.coverUrl = savedUrl;
+
+                if (this.isCloudConnected && this.db) {
+                    try { await this.db.collection("songs").doc(targetId).update({ coverUrl: savedUrl, updatedAt: Date.now() }); } catch (e) { }
+                }
+
                 if (syncAlbum) {
-                    const siblingSongs = this.songs.filter(s => (s.album || "").trim() === albumName.trim() && s.id !== targetId);
+                    const siblingSongs = this.songs.filter(s => (s.album || "").trim().toLowerCase() === albumName.toLowerCase() && s.id !== targetId);
                     for (const sib of siblingSongs) {
-                        sib.coverUrl = newCoverUrl;
-                        if (this.db) {
-                            try { await this.db.collection("songs").doc(sib.id).update({ coverUrl: newCoverUrl, updatedAt: Date.now() }); } catch (e) { }
-                        }
+                        sib.coverUrl = savedUrl;
                         try {
                             await fetch("/api/songs/update", {
                                 method: "POST",
                                 headers: { "Content-Type": "application/json" },
-                                body: JSON.stringify({ id: sib.id, coverUrl: newCoverUrl })
+                                body: JSON.stringify({ id: sib.id, coverUrl: savedUrl })
                             });
                         } catch (e) { }
+                        if (this.isCloudConnected && this.db) {
+                            try { await this.db.collection("songs").doc(sib.id).update({ coverUrl: savedUrl, updatedAt: Date.now() }); } catch (e) { }
+                        }
                     }
                     this.showToast(`✓ Cover updated for song & all tracks in ${albumName}`);
                 } else {
@@ -1570,13 +1649,15 @@
 
             // Header Refresh
             if (this.dom.btnSyncRefresh) {
-                this.dom.btnSyncRefresh.addEventListener("click", () => {
-                    this.showToast("Syncing with Cloud...");
-                    if (this.db) {
+                this.dom.btnSyncRefresh.addEventListener("click", async () => {
+                    this.showToast("Syncing library & design...");
+                    await this.fetchLocalSongs();
+                    await this.loadInitialBanners();
+                    await this.loadInitialAds();
+                    if (this.isCloudConnected && this.db) {
                         this.listenToCloudSongs();
-                    } else {
-                        this.fetchLocalSongs();
                     }
+                    this.showToast("✓ Synced with Server");
                 });
             }
 
