@@ -253,6 +253,11 @@ public class MainActivity extends AppCompatActivity {
         // Check and request runtime notification permissions only (no storage/media access requested)
         checkNotificationPermission();
 
+        // Live auto-update: Reset saved URL to GITHUB_PAGES_URL so mobile app automatically refreshes with live GitHub updates
+        if (LOCAL_ASSET_URL.equals(prefs.getString(PREF_KEY_URL, ""))) {
+            prefs.edit().putString(PREF_KEY_URL, GITHUB_PAGES_URL).apply();
+        }
+
         // Live sync by default: Newly added songs and updates appear automatically!
         loadCurrentServerUrl();
     }
@@ -645,8 +650,8 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void loadCurrentServerUrl() {
-        // Defaults to LOCAL_ASSET_URL for 0ms instant launch with zero white screen
-        String currentUrl = prefs.getString(PREF_KEY_URL, LOCAL_ASSET_URL);
+        // Defaults to GITHUB_PAGES_URL so updates published to GitHub automatically appear on mobile without installing new APK!
+        String currentUrl = prefs.getString(PREF_KEY_URL, GITHUB_PAGES_URL);
         if (webView != null) {
             if (currentUrl.startsWith(LOCAL_ASSET_URL)) {
                 webView.loadUrl(LOCAL_ASSET_URL + "?v=" + System.currentTimeMillis());
