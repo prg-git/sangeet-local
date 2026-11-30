@@ -15,6 +15,21 @@
                     window.location.hostname.indexOf("androidplatform.net") !== -1 ||
                     window.location.protocol === "file:";
 
+        // Automatic live auto-update bridge:
+        // If the APK started from local bundled assets (appassets.androidplatform.net),
+        // automatically switch to live GitHub Pages when online so all updates and new music show directly!
+        if (window.location.hostname.indexOf("androidplatform.net") !== -1 && navigator.onLine) {
+            fetch("https://prg-git.github.io/sangeet-local/data/library.json?_t=" + Date.now(), { method: "HEAD", cache: "no-store" })
+                .then(function (res) {
+                    if (res.ok) {
+                        window.location.replace("https://prg-git.github.io/sangeet-local/?_t=" + Date.now());
+                    }
+                })
+                .catch(function () {
+                    // Offline: stay on bundled assets
+                });
+        }
+
         if (isApk) {
             // Native APK: Force unregister any service workers and purge caches to prevent stale asset bugs
             if ('serviceWorker' in navigator) {

@@ -668,9 +668,12 @@ public class MainActivity extends AppCompatActivity {
         // Defaults to GITHUB_PAGES_URL with timestamp so updates published to GitHub appear instantly without caching!
         String currentUrl = prefs.getString(PREF_KEY_URL, GITHUB_PAGES_URL);
         if (webView != null) {
-            if (currentUrl.startsWith(LOCAL_ASSET_URL)) {
-                webView.loadUrl(LOCAL_ASSET_URL + "?v=" + System.currentTimeMillis());
-            } else if (currentUrl.contains("github.io")) {
+            // Force reset any legacy local asset URL to live GitHub Pages
+            if (currentUrl.startsWith(LOCAL_ASSET_URL) || currentUrl.contains("androidplatform.net")) {
+                currentUrl = GITHUB_PAGES_URL;
+                prefs.edit().putString(PREF_KEY_URL, GITHUB_PAGES_URL).apply();
+            }
+            if (currentUrl.contains("github.io")) {
                 webView.loadUrl(GITHUB_PAGES_URL + "?_t=" + System.currentTimeMillis());
             } else {
                 webView.loadUrl(currentUrl);

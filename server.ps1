@@ -1,4 +1,4 @@
-# Sangeet Universal Music Server with Shared Library, Auto-Folder Scanner & Mobile Sync
+﻿# Sangeet Universal Music Server with Shared Library, Auto-Folder Scanner & Mobile Sync
 param(
     [int]$Port = 8080
 )
@@ -138,8 +138,12 @@ function Auto-PublishToGit {
 
         $gitExe = Join-Path $DocRoot "tools\git\cmd\git.exe"
         if (-not (Test-Path $gitExe)) {
-            $gitCmd = Get-Command "git" -ErrorAction SilentlyContinue
-            if ($gitCmd) { $gitExe = $gitCmd.Source }
+            if (Test-Path "C:\Program Files\Git\cmd\git.exe") {
+                $gitExe = "C:\Program Files\Git\cmd\git.exe"
+            } else {
+                $gitCmd = Get-Command "git" -ErrorAction SilentlyContinue
+                if ($gitCmd) { $gitExe = $gitCmd.Source }
+            }
         }
 
         if (Test-Path $gitExe) {
